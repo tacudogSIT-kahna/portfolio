@@ -1,0 +1,82 @@
+﻿@model ProjectFile
+@{
+    ViewData["Title"] = Model.FileName;
+    var openUrl = Url.Action("Open", "Files", new { id = Model.FileId });
+    var downloadUrl = Url.Action("Open", "Files", new { id = Model.FileId, download = true });
+}
+
+<nav class="meta mb-3">
+    <a asp-action="Index">Courses</a> /
+    <a asp-action="ProjectDetails" asp-route-id="@Model.ProjectId">@Model.ProjectTitle</a> / @Model.FileName
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <span class="file-kind">@Model.Kind</span>
+        <h1 class="h3 d-inline ms-2 text-break">@Model.FileName</h1>
+    </div>
+    <a href="@downloadUrl" class="btn btn-outline-secondary btn-sm">Download</a>
+</div>
+
+@if (Model.Extension == ".pdf")
+{
+    @* A PDF is shown by the browser's own viewer. *@
+    <iframe class="file-frame" src="@openUrl" title="@Model.FileName"></iframe>
+}
+else if (Model.Extension == ".docx" || Model.Extension == ".pptx")
+{
+    <div id="viewer" class="file-viewer"><p class="text-muted mb-0">Loading the document...</p></div>
+    <p id="fallback" class="text-muted mt-2" style="display:none">
+        This file could not be shown here. Use the Download button to open it on your computer.
+    </p>
+}
+else
+{
+    <div class="alert alert-info">
+        Old Word and PowerPoint files (.doc, .ppt) cannot be shown inside the website.
+        Use the Download button, or save the file as .docx / .pptx / .pdf and upload it again.
+    </div>
+}
+
+@section Scripts {
+    @if (Model.Extension == ".docx")
+    {
+        <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/docx-preview@0.3.3/dist/docx-preview.min.js"></script>
+        <script>
+            // Word: download the file's bytes, then let docx-preview draw it inside the box.
+            fetch("@openUrl")
+                .then(function (r) { if (!r.ok) throw new Error("download failed"); return r.arrayBuffer(); })
+                .then(function (buffer) {
+                    var box = document.getElementById("viewer");
+                    box.innerHTML = "";
+                    return docx.renderAsync(buffer, box);
+                })
+                .catch(function () {
+                    document.getElementById("viewer").style.display = "none";
+                    document.getElementById("fallback").style.display = "block";
+                });
+        </script>
+    }
+    @if (Model.Extension == ".pptx")
+    {
+        <script src="https://cdn.jsdelivr.net/npm/pptx-preview@1.0.5/dist/pptx-preview.umd.js"></script>
+        <script>
+            // PowerPoint: download the bytes, then let pptx-preview draw the slides inside the box.
+            fetch("@openUrl")
+                .then(function (r) { if (!r.ok) throw new Error("download failed"); return r.arrayBuffer(); })
+                .then(function (buffer) {
+                    var box = document.getElementById("viewer");
+                    box.innerHTML = "";
+                    var lib = window.pptxPreview || window.PptxPreview;
+                    var width = Math.max(320, box.clientWidth - 32);
+                    var previewer = lib.init(box, { width: width, height: Math.round(width * 9 / 16) });
+                    return previewer.preview(buffer);
+                })
+                .catch(function () {
+                    document.getElementById("viewer").style.display = "none";
+                    document.getElementById("fallback").style.display = "block";
+                });
+        </script>
+    }
+}
