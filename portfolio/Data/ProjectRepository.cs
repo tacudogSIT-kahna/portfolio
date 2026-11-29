@@ -15,11 +15,11 @@ public class ProjectRepository
         _images = images;
     }
 
-    // Every project SELECT starts this way: positions 0 to 11 match ReadProject.
-    //  0 project_id  1 course_id  2 title  3 summary  4 video_url  5 started_on  6 ended_on  7 notes
-    //  8 course code  9 course title  10 image count  11 cover image (the first image, or NULL)
+    // Every project SELECT starts this way: positions 0 to 12 match ReadProject.
+    //  0 project_id  1 course_id  2 title  3 summary  4 video_url  5 started_on  6 ended_on  7 notes  8 score
+    //  9 course code  10 course title  11 image count  12 cover image (the first image, or NULL)
     private const string SelectProjects =
-        "SELECT p.project_id, p.course_id, p.title, p.summary, p.video_url, p.started_on, p.ended_on, p.notes, " +
+        "SELECT p.project_id, p.course_id, p.title, p.summary, p.video_url, p.started_on, p.ended_on, p.notes, p.score, " +
         "       c.code, c.title, COUNT(i.image_id), " +
         "       (SELECT i2.image_url FROM portfolio.project_image i2 " +
         "        WHERE i2.project_id = p.project_id ORDER BY i2.image_id LIMIT 1) " +
@@ -41,10 +41,11 @@ public class ProjectRepository
             StartedOn = reader.GetFieldValue<DateOnly>(5),
             EndedOn = reader.IsDBNull(6) ? null : reader.GetFieldValue<DateOnly>(6),
             Notes = reader.IsDBNull(7) ? null : reader.GetString(7),
-            CourseCode = reader.GetString(8),
-            CourseTitle = reader.GetString(9),
-            ImageCount = reader.GetInt64(10),
-            CoverUrl = reader.IsDBNull(11) ? null : reader.GetString(11)
+            Score = reader.IsDBNull(8) ? null : reader.GetDecimal(8),
+            CourseCode = reader.GetString(9),
+            CourseTitle = reader.GetString(10),
+            ImageCount = reader.GetInt64(11),
+            CoverUrl = reader.IsDBNull(12) ? null : reader.GetString(12)
         };
     }
 
@@ -59,10 +60,10 @@ public class ProjectRepository
         return projects;
     }
 
-    // READ: every project, newest first.
+    // READ: every project, in the order they were added (the page numbers them 001, 002 ...).
     public async Task<List<Project>> GetAllAsync()
     {
-        const string sql = SelectProjects + GroupBy + "ORDER BY p.started_on DESC, p.project_id DESC;";
+        const string sql = SelectProjects + GroupBy + "ORDER BY p.project_id;";
         await using var command = _dataSource.CreateCommand(sql);
         return await ReadListAsync(command);
     }
@@ -99,7 +100,7 @@ public class ProjectRepository
         return await reader.ReadAsync() ? ReadProject(reader) : null;
     }
 
-    // Puts the project's seven columns into a command's parameters.
+    // Puts the project's eight columns into a command's parameters.
     private static void AddProjectParameters(NpgsqlCommand command, Project project)
     {
         command.Parameters.AddWithValue("course_id", project.CourseId!.Value);
@@ -109,6 +110,7 @@ public class ProjectRepository
         command.Parameters.AddWithValue("started_on", project.StartedOn!.Value);
         command.Parameters.AddWithValue("ended_on", (object?)project.EndedOn ?? DBNull.Value);
         command.Parameters.AddWithValue("notes", (object?)project.Notes ?? DBNull.Value);
+        command.Parameters.AddWithValue("score", (object?)project.Score ?? DBNull.Value);
     }
 
     // CREATE: a project AND its images, inside ONE transaction.
@@ -124,8 +126,8 @@ public class ProjectRepository
         {
             long newId;
             await using (var insert = new NpgsqlCommand(
-                "INSERT INTO portfolio.project (course_id, title, summary, video_url, started_on, ended_on, notes) " +
-                "VALUES (@course_id, @title, @summary, @video_url, @started_on, @ended_on, @notes) " +
+                "INSERT INTO portfolio.project (course_id, title, summary, video_url, started_on, ended_on, notes, score) " +
+                "VALUES (@course_id, @title, @summary, @video_url, @started_on, @ended_on, @notes, @score) " +
                 "RETURNING project_id;", connection, transaction))
             {
                 AddProjectParameters(insert, project);
@@ -161,7 +163,7 @@ public class ProjectRepository
             await using (var update = new NpgsqlCommand(
                 "UPDATE portfolio.project " +
                 "SET course_id = @course_id, title = @title, summary = @summary, " +
-                "    video_url = @video_url, started_on = @started_on, ended_on = @ended_on, notes = @notes " +
+                "    video_url = @video_url, started_on = @started_on, ended_on = @ended_on, notes = @notes, score = @score " +
                 "WHERE project_id = @id;", connection, transaction))
             {
                 AddProjectParameters(update, project);

@@ -581,3 +581,36 @@ a.stretched {
     overflow: auto;
     max-height: 82vh;
 }
+
+:root {
+    --muted: #43586c;
+}
+
+.text-muted, .meta, .form-text {
+    color: var(--muted) !important;
+}
+
+.dark-list th {
+    color: rgba(189, 216, 233, .85);
+}
+
+.dark-list .no {
+    color: rgba(189, 216, 233, .80);
+}
+
+.dark-list .empty {
+    color: rgba(189, 216, 233, .85);
+}
+
+.site-footer {
+    color: #ffffff;
+    text-shadow: 0 1px 4px rgba(0, 29, 57, .85);
+}
+
+.navbar .btn-link {
+    color: var(--ice) !important;
+}
+
+.mode-viewer {
+    background: rgba(255, 255, 255, .25);
+}
