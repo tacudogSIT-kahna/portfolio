@@ -1,0 +1,51 @@
+﻿@model List<Course>
+@{
+    ViewData["Title"] = "Courses (editor)";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="mb-0">Courses</h1>
+        <p class="text-muted mb-0">@Model.Count course(s)</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Add a course</a>
+</div>
+
+<div class="dark-list-wrap">
+    <table class="dark-list">
+        <thead>
+            <tr>
+                <th class="no">No.</th>
+                <th>Code</th>
+                <th>Title</th>
+                <th>Term taken</th>
+                <th class="num">Units</th>
+                <th class="num">Projects</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="7" class="empty">No courses yet.</td></tr>
+            }
+            @* The number is the row's place in the list, not a stored value: delete No. 1 and No. 2 becomes the new No. 1. *@
+            @for (var i = 0; i < Model.Count; i++)
+            {
+                var c = Model[i];
+                <tr>
+                    <td class="no">@((i + 1).ToString("000"))</td>
+                    <td><span class="code-badge">@c.Code</span></td>
+                    <td class="main">@c.Title</td>
+                    <td>@c.TermTaken</td>
+                    <td class="num">@c.Units</td>
+                    <td class="num">@c.ProjectCount</td>
+                    <td class="actions">
+                        <a asp-action="Edit" asp-route-id="@c.CourseId" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@c.CourseId" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

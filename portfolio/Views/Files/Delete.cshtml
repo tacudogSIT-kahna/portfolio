@@ -1,0 +1,23 @@
+﻿@model ProjectFile
+@{
+    ViewData["Title"] = "Delete a file";
+}
+
+<h1 class="mb-3">Delete a file</h1>
+
+<div class="card card-body form-card">
+    <p>Are you sure you want to delete this file of “@Model.ProjectTitle”?</p>
+    <dl class="row mb-2">
+        <dt class="col-4">File</dt>
+        <dd class="col-8 text-break">@Model.FileName</dd>
+        <dt class="col-4">Kind</dt>
+        <dd class="col-8">@Model.Kind</dd>
+        <dt class="col-4">Size</dt>
+        <dd class="col-8">@Model.SizeText</dd>
+    </dl>
+
+    <form asp-action="Delete" asp-route-id="@Model.FileId" method="post">
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a asp-action="Index" asp-route-projectId="@Model.ProjectId" class="btn btn-link">Cancel</a>
+    </form>
+</div>

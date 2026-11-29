@@ -1,0 +1,70 @@
+﻿@model Project
+@{
+    ViewData["Title"] = Model.Title;
+    var images = (List<ProjectImage>)ViewBag.Images;
+    var files = (List<ProjectFile>)ViewBag.Files;
+
+    // Turn a YouTube link into the address of an embeddable player.
+    var videoId = System.Text.RegularExpressions.Regex.Match(Model.VideoUrl ?? "",
+        @"(?:v=|youtu\.be/|shorts/)([A-Za-z0-9_-]{11})").Groups[1].Value;
+}
+
+<nav class="meta mb-3">
+    <a asp-action="Index">Courses</a> /
+    <a asp-action="CourseDetails" asp-route-id="@Model.CourseId">@Model.CourseCode</a> / @Model.Title
+</nav>
+
+<section class="hero">
+    <span class="code-badge">@Model.CourseCode</span>
+    <span class="meta ms-2">@Model.CourseTitle</span>
+    <h1 class="mt-2">@Model.Title</h1>
+    <p class="mb-2">@(Model.Summary ?? "No summary yet.")</p>
+    <p class="meta mb-0">@(Model.StartedOn?.ToString("MMMM d, yyyy")) – @(Model.EndedOn?.ToString("MMMM d, yyyy") ?? "Present")</p>
+    <p class="mt-2 mb-0"><span class="score-pill @Model.ScoreClass">Score: @Model.ScoreText</span></p>
+</section>
+
+@* The notepad: only the signed-in editor sees it. Delete the condition to show it to every visitor. *@
+@if (User.Identity?.IsAuthenticated == true && !string.IsNullOrWhiteSpace(Model.Notes))
+{
+    <h2 class="h4 mb-3">Notes <span class="meta">(only you can see this)</span></h2>
+    <div class="notes-pad mb-4">@Model.Notes</div>
+}
+
+@if (videoId != "")
+{
+    <h2 class="h4 mb-3">Demo video</h2>
+    <div class="ratio ratio-16x9 mb-4" style="max-width:720px">
+        <iframe src="https://www.youtube.com/embed/@videoId" title="Project demo" allowfullscreen></iframe>
+    </div>
+}
+
+@if (files.Count > 0)
+{
+    <h2 class="h4 mb-3">Documents <span class="meta">(@files.Count)</span></h2>
+    <div class="mb-4">
+        @foreach (var f in files)
+        {
+            <div class="file-row">
+                <span class="file-kind">@f.Kind</span>
+                <span class="file-name">@f.FileName <span class="meta">(@f.SizeText)</span></span>
+                <a asp-action="FileViewer" asp-route-id="@f.FileId" class="btn btn-sm btn-primary">View</a>
+                <a asp-controller="Files" asp-action="Open" asp-route-id="@f.FileId" asp-route-download="true" class="btn btn-sm btn-outline-secondary">Download</a>
+            </div>
+        }
+    </div>
+}
+
+<h2 class="h4 mb-3">Screenshots <span class="meta">(@images.Count)</span></h2>
+@if (images.Count == 0)
+{
+    <p class="text-muted">No images yet.</p>
+}
+else
+{
+    <div class="gallery">
+        @foreach (var img in images)
+        {
+            <a href="@img.ImageUrl" target="_blank" rel="noopener"><img src="@img.ImageUrl" alt="Image of @Model.Title" loading="lazy" /></a>
+        }
+    </div>
+}

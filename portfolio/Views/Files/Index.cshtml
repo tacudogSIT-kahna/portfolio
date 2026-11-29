@@ -1,0 +1,64 @@
+﻿@model List<ProjectFile>
+@{
+    var project = (Project)ViewBag.Project;
+    ViewData["Title"] = "Files of " + project.Title;
+}
+
+<nav class="meta mb-2"><a asp-controller="Projects" asp-action="Index">Projects</a> / @project.Title</nav>
+
+<div class="mb-3">
+    <h1 class="mb-0">Files</h1>
+    <p class="text-muted mb-0">@Model.Count document(s) of “@project.Title”</p>
+</div>
+
+@if (ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@ViewBag.Error</div>
+}
+
+<form asp-action="Upload" method="post" enctype="multipart/form-data" class="card card-body form-card mb-4">
+    <input type="hidden" name="projectId" value="@project.ProjectId" />
+    <label for="file" class="form-label">Upload a PDF, Word or PowerPoint file (up to 10 MB)</label>
+    <input id="file" name="file" type="file" class="form-control" accept=".pdf,.doc,.docx,.ppt,.pptx" required />
+    <div class="form-text">Allowed: .pdf, .doc, .docx, .ppt, .pptx. PDF shows best inside the website.</div>
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">Upload</button>
+    </div>
+</form>
+
+<div class="dark-list-wrap">
+    <table class="dark-list">
+        <thead>
+            <tr>
+                <th class="no">No.</th>
+                <th>Kind</th>
+                <th>File name</th>
+                <th class="num">Size</th>
+                <th>Uploaded</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="6" class="empty">No files yet.</td></tr>
+            }
+            @for (var i = 0; i < Model.Count; i++)
+            {
+                var f = Model[i];
+                <tr>
+                    <td class="no">@((i + 1).ToString("000"))</td>
+                    <td>@f.Kind</td>
+                    <td class="main text-break">@f.FileName</td>
+                    <td class="num">@f.SizeText</td>
+                    <td>@f.UploadedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                    <td class="actions">
+                        <a asp-controller="Portfolio" asp-action="FileViewer" asp-route-id="@f.FileId" class="btn btn-sm btn-outline-primary">View</a>
+                        <a asp-action="Open" asp-route-id="@f.FileId" asp-route-download="true" class="btn btn-sm btn-outline-secondary">Download</a>
+                        <a asp-action="Delete" asp-route-id="@f.FileId" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
