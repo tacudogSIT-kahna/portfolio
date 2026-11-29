@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.RegularExpressions;
 
 namespace portfolio.Models;
 
@@ -19,9 +20,35 @@ public class Course
     [Range(1, 6, ErrorMessage = "Units must be from 1 to 6.")]
     public int Units { get; set; } = 3;                     // units       INTEGER NOT NULL, 1 to 6
 
-    [Required(ErrorMessage = "Enter when you took it, such as 1st Sem SY 2026-2027.")]
-    [StringLength(30, ErrorMessage = "This can be at most 30 characters.")]
-    public string TermTaken { get; set; } = "";             // term_taken  VARCHAR(30) NOT NULL
+    // ---- Term taken: two dropdowns on the form, ONE column in the table (term_taken) ----
+    [Required(ErrorMessage = "Choose the semester.")]
+    public string Semester { get; set; } = "";              // form only, for example "1st Semester"
+
+    [Required(ErrorMessage = "Choose the school year.")]
+    public string SchoolYear { get; set; } = "";            // form only, for example "2026-2027"
+
+    // term_taken  VARCHAR(30) NOT NULL. Reading it joins the two dropdowns ("1st Semester SY 2026-2027");
+    // setting it (when a row is read from the database) splits the text back into the two dropdowns.
+    [StringLength(30, ErrorMessage = "The term can be at most 30 characters.")]
+    public string TermTaken
+    {
+        get => $"{Semester} SY {SchoolYear}";
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value)) return;
+
+            var match = Regex.Match(value, @"^(.*?)\s*SY\s*(\d{4}-\d{4})$");
+            if (match.Success)
+            {
+                Semester = Terms.NormalizeSemester(match.Groups[1].Value);
+                SchoolYear = match.Groups[2].Value;
+            }
+            else
+            {
+                Semester = value;                           // an unusual old value: let the editor choose again
+            }
+        }
+    }
 
     [StringLength(1000, ErrorMessage = "The description can be at most 1000 characters.")]
     public string? Description { get; set; }                // description TEXT, may be NULL

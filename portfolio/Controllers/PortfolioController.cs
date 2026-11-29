@@ -10,12 +10,14 @@ public class PortfolioController : Controller
     private readonly CourseRepository _courses;
     private readonly ProjectRepository _projects;
     private readonly ProjectImageRepository _images;
+    private readonly ProjectFileRepository _files;
 
-    public PortfolioController(CourseRepository courses, ProjectRepository projects, ProjectImageRepository images)
+    public PortfolioController(CourseRepository courses, ProjectRepository projects, ProjectImageRepository images, ProjectFileRepository files)
     {
         _courses = courses;
         _projects = projects;
         _images = images;
+        _files = files;
     }
 
     // GET / or /Portfolio : the courses, plus search results when ?q= is given.
@@ -54,6 +56,18 @@ public class PortfolioController : Controller
         }
 
         ViewBag.Images = await _images.GetByProjectAsync(id);
+        ViewBag.Files = await _files.GetByProjectAsync(id);
         return View(project);
+    }
+
+    // GET /Portfolio/FileViewer/3 : opens a PDF, Word or PowerPoint file inside the website.
+    public async Task<IActionResult> FileViewer(long id)
+    {
+        var file = await _files.GetByIdAsync(id);
+        if (file == null)
+        {
+            return NotFound();
+        }
+        return View(file);
     }
 }

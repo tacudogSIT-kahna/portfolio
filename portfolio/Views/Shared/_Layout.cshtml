@@ -1,7 +1,7 @@
 ﻿@{
-    // Which side are we on? The three editor controllers are the editor side; everything else is the viewer side.
+    // Which side are we on? The editor controllers are the editor side; everything else is the viewer side.
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
-    var inEditor = controller is "Courses" or "Projects" or "Images";
+    var inEditor = controller is "Courses" or "Projects" or "Images" or "Files";
     var signedIn = User.Identity?.IsAuthenticated == true;
 }
 <!DOCTYPE html>
@@ -17,11 +17,13 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="@(inEditor ? "side-editor" : "side-viewer")">
+    <partial name="_Waves" />
+
     <header class="site-header">
         <nav class="navbar navbar-expand-md">
             <div class="container">
                 <a class="navbar-brand" asp-controller="Portfolio" asp-action="Index">
-                    <span class="brand-mark">School</span>Portfolio
+                    <span class="brand-mark">School</span> Portfolio
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
                         aria-controls="nav" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,8 +66,11 @@
         </nav>
     </header>
 
-    <main class="container py-4">
-        @RenderBody()
+    @* Every page sits in the same centred panel, over the moving background. *@
+    <main class="page-wrap">
+        <div class="page-panel">
+            @RenderBody()
+        </div>
     </main>
 
     <footer class="site-footer">

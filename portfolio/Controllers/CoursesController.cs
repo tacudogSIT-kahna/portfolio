@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Npgsql;
 using portfolio.Data;
 using portfolio.Models;
@@ -17,6 +19,15 @@ public class CoursesController : Controller
         _courses = courses;
     }
 
+    // Runs before every action of this controller: fills the Semester and School year dropdowns,
+    // so the form can be shown again after an error without repeating this in every action.
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        ViewBag.Semesters = new SelectList(Terms.Semesters);
+        ViewBag.SchoolYears = new SelectList(Terms.SchoolYears());
+        base.OnActionExecuting(context);
+    }
+
     // GET /Courses : the editor's table of courses.
     public async Task<IActionResult> Index()
     {
@@ -26,7 +37,7 @@ public class CoursesController : Controller
     // GET /Courses/Create : an empty form.
     public IActionResult Create()
     {
-        return View(new Course());
+        return View(new Course { Semester = Terms.Semesters[0], SchoolYear = Terms.CurrentSchoolYear() });
     }
 
     // POST /Courses/Create : the form was submitted.
@@ -132,6 +143,4 @@ public class CoursesController : Controller
 
         return RedirectToAction(nameof(Index));
     }
-
-
 }

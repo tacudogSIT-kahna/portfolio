@@ -21,16 +21,29 @@
         <span asp-validation-for="Title" class="text-danger"></span>
     </div>
 
-    <div class="row">
-        <div class="col-4 mb-3">
-            <label asp-for="Units" class="form-label"></label>
-            <input asp-for="Units" class="form-control" />
-            <span asp-validation-for="Units" class="text-danger"></span>
-        </div>
-        <div class="col-8 mb-3">
-            <label asp-for="TermTaken" class="form-label">Term taken</label>
-            <input asp-for="TermTaken" class="form-control" placeholder="1st Sem SY 2026-2027" />
-            <span asp-validation-for="TermTaken" class="text-danger"></span>
+    <div class="mb-3">
+        <label asp-for="Units" class="form-label"></label>
+        <input asp-for="Units" class="form-control" style="max-width:8rem" />
+        <span asp-validation-for="Units" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label fw-bold">Term taken</label>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Semester" class="term-label"></label>
+                <select asp-for="Semester" asp-items="ViewBag.Semesters" class="form-select term-select">
+                    <option value="">(choose)</option>
+                </select>
+                <span asp-validation-for="Semester" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="SchoolYear" class="term-label">School Year</label>
+                <select asp-for="SchoolYear" asp-items="ViewBag.SchoolYears" class="form-select term-select">
+                    <option value="">(choose)</option>
+                </select>
+                <span asp-validation-for="SchoolYear" class="text-danger"></span>
+            </div>
         </div>
     </div>
 

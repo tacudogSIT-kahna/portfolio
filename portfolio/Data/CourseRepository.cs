@@ -36,10 +36,10 @@ public class CourseRepository
         };
     }
 
-    // READ: every course, sorted by code.
+    // READ: every course, in the order they were added (the page numbers them 001, 002 ...).
     public async Task<List<Course>> GetAllAsync()
     {
-        const string sql = SelectCourses + "GROUP BY c.course_id ORDER BY c.code;";
+        const string sql = SelectCourses + "GROUP BY c.course_id ORDER BY c.course_id;";
 
         var courses = new List<Course>();
         await using var command = _dataSource.CreateCommand(sql);

@@ -59,8 +59,21 @@ public class ProjectsController : Controller
             var id = await _projects.AddWithImagesAsync(project, ImageLines.Split(project.ImageUrls));
             return RedirectToAction("ProjectDetails", "Portfolio", new { id });
         }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)          // 23505
+        {
+            ModelState.AddModelError("ImageUrls", "The same image URL appears more than once. Nothing was saved.");
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.ForeignKeyViolation)      // 23503
+        {
+            ModelState.AddModelError("CourseId", "That course no longer exists. Nothing was saved.");
+        }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.CheckViolation
-                                    && ex.ConstraintName == "chk_project_started")
+                                           && ex.ConstraintName == "chk_project_score")
+        {
+            ModelState.AddModelError("Score", "The score must be from 0 to 100. Nothing was saved.");
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.CheckViolation
+                                           && ex.ConstraintName == "chk_project_started")              // 23514
         {
             ModelState.AddModelError("StartedOn", "The start date cannot be in the future. Nothing was saved.");
         }
@@ -73,6 +86,10 @@ public class ProjectsController : Controller
                                            && ex.ConstraintName == "chk_project_dates")
         {
             ModelState.AddModelError("EndedOn", "The end date cannot be before the start date. Nothing was saved.");
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.CheckViolation)           // chk_image_url
+        {
+            ModelState.AddModelError("ImageUrls", "The database refused an image URL: it must start with http:// or https://. Nothing was saved.");
         }
 
         await FillDropdownsAsync();
@@ -114,8 +131,21 @@ public class ProjectsController : Controller
             }
             return RedirectToAction("ProjectDetails", "Portfolio", new { id = project.ProjectId });
         }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            ModelState.AddModelError("ImageUrls", "The same image URL appears more than once. Nothing was saved.");
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.ForeignKeyViolation)
+        {
+            ModelState.AddModelError("CourseId", "That course no longer exists. Nothing was saved.");
+        }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.CheckViolation
-                                   && ex.ConstraintName == "chk_project_started")
+                                           && ex.ConstraintName == "chk_project_score")
+        {
+            ModelState.AddModelError("Score", "The score must be from 0 to 100. Nothing was saved.");
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.CheckViolation
+                                           && ex.ConstraintName == "chk_project_started")              // 23514
         {
             ModelState.AddModelError("StartedOn", "The start date cannot be in the future. Nothing was saved.");
         }
@@ -128,6 +158,10 @@ public class ProjectsController : Controller
                                            && ex.ConstraintName == "chk_project_dates")
         {
             ModelState.AddModelError("EndedOn", "The end date cannot be before the start date. Nothing was saved.");
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.CheckViolation)
+        {
+            ModelState.AddModelError("ImageUrls", "The database refused an image URL: it must start with http:// or https://. Nothing was saved.");
         }
 
         await FillDropdownsAsync();

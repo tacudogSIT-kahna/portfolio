@@ -29,11 +29,18 @@ public class Project
     [StringLength(4000, ErrorMessage = "The notes can be at most 4000 characters.")]
     public string? Notes { get; set; }                      // notes         TEXT, may be NULL (the notepad)
 
+    [Range(0, 100, ErrorMessage = "The score must be from 0 to 100.")]
+    public decimal? Score { get; set; }                     // score         NUMERIC(5,2), may be NULL = not scored yet
+
     // ---- Not columns of this table: filled by the join, or used only by the form ----
     public string? CourseCode { get; set; }                 // from portfolio.course
     public string? CourseTitle { get; set; }                // from portfolio.course
     public long ImageCount { get; set; }                    // LEFT JOIN + COUNT(image_id)
     public string? CoverUrl { get; set; }                   // the project's first image, or null
+
+    // Worked out from Score, never saved: the colour and the words of the score badge.
+    public string ScoreClass => Score is null ? "score-none" : Score >= 90 ? "score-high" : Score >= 75 ? "score-mid" : "score-low";
+    public string ScoreText => Score is null ? "Not scored" : Score.Value.ToString("0.##") + " / 100";
 
     [ImageUrlLines]
     public string? ImageUrls { get; set; }                  // the form's box: one image URL per line

@@ -3,107 +3,200 @@ using portfolio.Models;
 
 namespace portfolio.Data;
 
-// Every SQL statement about uploaded files lives in this one class.
-public class ProjectFileRepository
+// Every SQL statement about projects lives in this one class.
+public class ProjectRepository
 {
     private readonly NpgsqlDataSource _dataSource;
+    private readonly ProjectImageRepository _images;     // used only to run image statements inside our transaction
 
-    public ProjectFileRepository(NpgsqlDataSource dataSource)
+    public ProjectRepository(NpgsqlDataSource dataSource, ProjectImageRepository images)
     {
         _dataSource = dataSource;
+        _images = images;
     }
 
-    // Positions 0 to 6: the file's details and its project's title. The bytes (file_data) are NOT selected here,
-    // so a list of files stays light even when the files are big.
-    private const string SelectFiles =
-        "SELECT f.file_id, f.project_id, f.file_name, f.content_type, f.file_size, f.uploaded_at, p.title " +
-        "FROM portfolio.project_file f " +
-        "JOIN portfolio.project p ON p.project_id = f.project_id ";
+    // Every project SELECT starts this way: positions 0 to 12 match ReadProject.
+    //  0 project_id  1 course_id  2 title  3 summary  4 video_url  5 started_on  6 ended_on  7 notes  8 score
+    //  9 course code  10 course title  11 image count  12 cover image (the first image, or NULL)
+    private const string SelectProjects =
+        "SELECT p.project_id, p.course_id, p.title, p.summary, p.video_url, p.started_on, p.ended_on, p.notes, p.score, " +
+        "       c.code, c.title, COUNT(i.image_id), " +
+        "       (SELECT i2.image_url FROM portfolio.project_image i2 " +
+        "        WHERE i2.project_id = p.project_id ORDER BY i2.image_id LIMIT 1) " +
+        "FROM portfolio.project p " +
+        "JOIN portfolio.course c ON c.course_id = p.course_id " +
+        "LEFT JOIN portfolio.project_image i ON i.project_id = p.project_id ";
 
-    private static ProjectFile ReadFile(NpgsqlDataReader reader)
+    private const string GroupBy = "GROUP BY p.project_id, c.code, c.title ";
+
+    private static Project ReadProject(NpgsqlDataReader reader)
     {
-        return new ProjectFile
+        return new Project
         {
-            FileId = reader.GetInt64(0),
-            ProjectId = reader.GetInt64(1),
-            FileName = reader.GetString(2),
-            ContentType = reader.GetString(3),
-            FileSize = reader.GetInt32(4),
-            UploadedAt = reader.GetDateTime(5),
-            ProjectTitle = reader.GetString(6)
+            ProjectId = reader.GetInt64(0),
+            CourseId = reader.GetInt64(1),
+            Title = reader.GetString(2),
+            Summary = reader.IsDBNull(3) ? null : reader.GetString(3),
+            VideoUrl = reader.IsDBNull(4) ? null : reader.GetString(4),
+            StartedOn = reader.GetFieldValue<DateOnly>(5),
+            EndedOn = reader.IsDBNull(6) ? null : reader.GetFieldValue<DateOnly>(6),
+            Notes = reader.IsDBNull(7) ? null : reader.GetString(7),
+            Score = reader.IsDBNull(8) ? null : reader.GetDecimal(8),
+            CourseCode = reader.GetString(9),
+            CourseTitle = reader.GetString(10),
+            ImageCount = reader.GetInt64(11),
+            CoverUrl = reader.IsDBNull(12) ? null : reader.GetString(12)
         };
     }
 
-    // READ: the files of one project, in the order they were uploaded.
-    public async Task<List<ProjectFile>> GetByProjectAsync(long projectId)
+    private async Task<List<Project>> ReadListAsync(NpgsqlCommand command)
     {
-        const string sql = SelectFiles + "WHERE f.project_id = @project_id ORDER BY f.file_id;";
-
-        var files = new List<ProjectFile>();
-        await using var command = _dataSource.CreateCommand(sql);
-        command.Parameters.AddWithValue("project_id", projectId);
+        var projects = new List<Project>();
         await using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            files.Add(ReadFile(reader));
+            projects.Add(ReadProject(reader));
         }
-        return files;
+        return projects;
     }
 
-    // READ: one file's details, without its bytes, or null.
-    public async Task<ProjectFile?> GetByIdAsync(long id)
+    // READ: every project, in the order they were added (the page numbers them 001, 002 ...).
+    public async Task<List<Project>> GetAllAsync()
     {
-        const string sql = SelectFiles + "WHERE f.file_id = @id;";
+        const string sql = SelectProjects + GroupBy + "ORDER BY p.project_id;";
+        await using var command = _dataSource.CreateCommand(sql);
+        return await ReadListAsync(command);
+    }
 
+    // READ: the projects of one course.
+    public async Task<List<Project>> GetByCourseAsync(long courseId)
+    {
+        const string sql = SelectProjects + "WHERE p.course_id = @course_id " + GroupBy +
+                           "ORDER BY p.started_on DESC, p.project_id DESC;";
+        await using var command = _dataSource.CreateCommand(sql);
+        command.Parameters.AddWithValue("course_id", courseId);
+        return await ReadListAsync(command);
+    }
+
+    // READ: search the title and summary (the viewer's search box). ILIKE ignores capitals.
+    public async Task<List<Project>> SearchAsync(string text)
+    {
+        const string sql = SelectProjects +
+                           "WHERE p.title ILIKE '%' || @q || '%' " +
+                           "   OR p.summary ILIKE '%' || @q || '%' " + GroupBy +
+                           "ORDER BY p.title;";
+        await using var command = _dataSource.CreateCommand(sql);
+        command.Parameters.AddWithValue("q", text);
+        return await ReadListAsync(command);
+    }
+
+    // READ: one project, or null.
+    public async Task<Project?> GetByIdAsync(long id)
+    {
+        const string sql = SelectProjects + "WHERE p.project_id = @id " + GroupBy + ";";
         await using var command = _dataSource.CreateCommand(sql);
         command.Parameters.AddWithValue("id", id);
         await using var reader = await command.ExecuteReaderAsync();
-        return await reader.ReadAsync() ? ReadFile(reader) : null;
+        return await reader.ReadAsync() ? ReadProject(reader) : null;
     }
 
-    // READ: one file WITH its bytes, for viewing and downloading, or null.
-    public async Task<ProjectFile?> GetWithDataAsync(long id)
+    // Puts the project's eight columns into a command's parameters.
+    private static void AddProjectParameters(NpgsqlCommand command, Project project)
     {
-        const string sql = "SELECT file_id, file_name, content_type, file_data " +
-                           "FROM portfolio.project_file WHERE file_id = @id;";
+        command.Parameters.AddWithValue("course_id", project.CourseId!.Value);
+        command.Parameters.AddWithValue("title", project.Title);
+        command.Parameters.AddWithValue("summary", (object?)project.Summary ?? DBNull.Value);
+        command.Parameters.AddWithValue("video_url", (object?)project.VideoUrl ?? DBNull.Value);
+        command.Parameters.AddWithValue("started_on", project.StartedOn!.Value);
+        command.Parameters.AddWithValue("ended_on", (object?)project.EndedOn ?? DBNull.Value);
+        command.Parameters.AddWithValue("notes", (object?)project.Notes ?? DBNull.Value);
+        command.Parameters.AddWithValue("score", (object?)project.Score ?? DBNull.Value);
+    }
 
-        await using var command = _dataSource.CreateCommand(sql);
-        command.Parameters.AddWithValue("id", id);
-        await using var reader = await command.ExecuteReaderAsync();
-        if (!await reader.ReadAsync())
+    // CREATE: a project AND its images, inside ONE transaction.
+    // If any statement fails (for example the same image URL twice), the whole transaction is
+    // rolled back and nothing is saved: no project, no images. The exception is then re-thrown
+    // so the controller can show a message.
+    public async Task<long> AddWithImagesAsync(Project project, IEnumerable<string> imageUrls)
+    {
+        await using var connection = await _dataSource.OpenConnectionAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+
+        try
         {
-            return null;
+            long newId;
+            await using (var insert = new NpgsqlCommand(
+                "INSERT INTO portfolio.project (course_id, title, summary, video_url, started_on, ended_on, notes, score) " +
+                "VALUES (@course_id, @title, @summary, @video_url, @started_on, @ended_on, @notes, @score) " +
+                "RETURNING project_id;", connection, transaction))
+            {
+                AddProjectParameters(insert, project);
+                newId = (long)(await insert.ExecuteScalarAsync())!;      // the id the database just made
+            }
+
+            foreach (var url in imageUrls)
+            {
+                await _images.InsertAsync(connection, transaction, newId, url);
+            }
+
+            await transaction.CommitAsync();       // everything worked: keep it all
+            return newId;
         }
-
-        return new ProjectFile
+        catch
         {
-            FileId = reader.GetInt64(0),
-            FileName = reader.GetString(1),
-            ContentType = reader.GetString(2),
-            Data = reader.GetFieldValue<byte[]>(3)
-        };
+            await transaction.RollbackAsync();     // something failed: undo it all
+            throw;
+        }
     }
 
-    // CREATE: save one uploaded file. The database refuses a repeated name in the same project (23505).
-    public async Task AddAsync(long projectId, string fileName, string contentType, byte[] data)
+    // UPDATE: the project's columns AND its image list, inside ONE transaction.
+    // The old images are deleted and the new list inserted; if any step fails, the old images stay.
+    // Returns false (and changes nothing) when no project has that id.
+    public async Task<bool> UpdateWithImagesAsync(Project project, IEnumerable<string> imageUrls)
     {
-        const string sql = "INSERT INTO portfolio.project_file (project_id, file_name, content_type, file_size, file_data) " +
-                           "VALUES (@project_id, @file_name, @content_type, @file_size, @file_data);";
+        await using var connection = await _dataSource.OpenConnectionAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
 
-        await using var command = _dataSource.CreateCommand(sql);
-        command.Parameters.AddWithValue("project_id", projectId);
-        command.Parameters.AddWithValue("file_name", fileName);
-        command.Parameters.AddWithValue("content_type", contentType);
-        command.Parameters.AddWithValue("file_size", data.Length);
-        command.Parameters.AddWithValue("file_data", data);
-        await command.ExecuteNonQueryAsync();
+        try
+        {
+            int changed;
+            await using (var update = new NpgsqlCommand(
+                "UPDATE portfolio.project " +
+                "SET course_id = @course_id, title = @title, summary = @summary, " +
+                "    video_url = @video_url, started_on = @started_on, ended_on = @ended_on, notes = @notes, score = @score " +
+                "WHERE project_id = @id;", connection, transaction))
+            {
+                AddProjectParameters(update, project);
+                update.Parameters.AddWithValue("id", project.ProjectId);
+                changed = await update.ExecuteNonQueryAsync();
+            }
+
+            if (changed == 0)
+            {
+                await transaction.RollbackAsync();
+                return false;
+            }
+
+            await _images.DeleteByProjectAsync(connection, transaction, project.ProjectId);
+            foreach (var url in imageUrls)
+            {
+                await _images.InsertAsync(connection, transaction, project.ProjectId, url);
+            }
+
+            await transaction.CommitAsync();
+            return true;
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
     }
 
-    // DELETE: one file.
+    // DELETE: the project; its images go with it (ON DELETE CASCADE).
     public async Task DeleteAsync(long id)
     {
-        const string sql = "DELETE FROM portfolio.project_file WHERE file_id = @id;";
-
+        const string sql = "DELETE FROM portfolio.project WHERE project_id = @id;";
         await using var command = _dataSource.CreateCommand(sql);
         command.Parameters.AddWithValue("id", id);
         await command.ExecuteNonQueryAsync();
