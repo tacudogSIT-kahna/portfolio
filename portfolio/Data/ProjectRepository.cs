@@ -8,11 +8,13 @@ public class ProjectRepository
 {
     private readonly NpgsqlDataSource _dataSource;
     private readonly ProjectImageRepository _images;     // used only to run image statements inside our transaction
+    private readonly ProjectFileRepository _files;       // used only to run file statements inside our transaction
 
-    public ProjectRepository(NpgsqlDataSource dataSource, ProjectImageRepository images)
+    public ProjectRepository(NpgsqlDataSource dataSource, ProjectImageRepository images, ProjectFileRepository files)
     {
         _dataSource = dataSource;
         _images = images;
+        _files = files;
     }
 
     // Every project SELECT starts this way: positions 0 to 12 match ReadProject.
@@ -113,11 +115,11 @@ public class ProjectRepository
         command.Parameters.AddWithValue("score", (object?)project.Score ?? DBNull.Value);
     }
 
-    // CREATE: a project AND its images, inside ONE transaction.
-    // If any statement fails (for example the same image URL twice), the whole transaction is
-    // rolled back and nothing is saved: no project, no images. The exception is then re-thrown
-    // so the controller can show a message.
-    public async Task<long> AddWithImagesAsync(Project project, IEnumerable<string> imageUrls)
+    // CREATE: a project, its images AND its files, inside ONE transaction.
+    // If any statement fails (for example the same image URL or the same file name twice), the whole
+    // transaction is rolled back and nothing is saved: no project, no images, no files. The exception
+    // is then re-thrown so the controller can show a message.
+    public async Task<long> AddWithImagesAsync(Project project, IEnumerable<string> imageUrls, IEnumerable<UploadedFile>? files = null)
     {
         await using var connection = await _dataSource.OpenConnectionAsync();
         await using var transaction = await connection.BeginTransactionAsync();
@@ -139,6 +141,11 @@ public class ProjectRepository
                 await _images.InsertAsync(connection, transaction, newId, url);
             }
 
+            foreach (var file in files ?? Enumerable.Empty<UploadedFile>())
+            {
+                await _files.InsertAsync(connection, transaction, newId, file);
+            }
+
             await transaction.CommitAsync();       // everything worked: keep it all
             return newId;
         }
@@ -149,10 +156,11 @@ public class ProjectRepository
         }
     }
 
-    // UPDATE: the project's columns AND its image list, inside ONE transaction.
-    // The old images are deleted and the new list inserted; if any step fails, the old images stay.
+    // UPDATE: the project's columns, its image list AND any newly picked files, inside ONE transaction.
+    // The old images are deleted and the new list inserted; the new files are ADDED to the files already
+    // there (delete a file on the Files page). If any step fails, nothing changes.
     // Returns false (and changes nothing) when no project has that id.
-    public async Task<bool> UpdateWithImagesAsync(Project project, IEnumerable<string> imageUrls)
+    public async Task<bool> UpdateWithImagesAsync(Project project, IEnumerable<string> imageUrls, IEnumerable<UploadedFile>? files = null)
     {
         await using var connection = await _dataSource.OpenConnectionAsync();
         await using var transaction = await connection.BeginTransactionAsync();
@@ -181,6 +189,11 @@ public class ProjectRepository
             foreach (var url in imageUrls)
             {
                 await _images.InsertAsync(connection, transaction, project.ProjectId, url);
+            }
+
+            foreach (var file in files ?? Enumerable.Empty<UploadedFile>())
+            {
+                await _files.InsertAsync(connection, transaction, project.ProjectId, file);
             }
 
             await transaction.CommitAsync();

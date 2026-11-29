@@ -5,7 +5,7 @@
 
 <h1 class="mb-3">Edit a project</h1>
 
-<form asp-action="Edit" method="post" class="card card-body form-card" style="max-width:42rem">
+<form asp-action="Edit" method="post" enctype="multipart/form-data" class="card card-body form-card" style="max-width:42rem">
     <input type="hidden" asp-for="ProjectId" />
     <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
 
@@ -68,6 +68,19 @@
                   placeholder="https://.../screenshot1.png&#10;https://.../screenshot2.png"></textarea>
         <div class="form-text">One public URL per line. Saved together with the project: if one fails, nothing is saved.</div>
         <span asp-validation-for="ImageUrls" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label for="uploads" class="form-label">Documents (PDF, Word or PowerPoint)</label>
+        <input id="uploads" name="uploads" type="file" class="form-control" multiple accept=".pdf,.doc,.docx,.ppt,.pptx" />
+        <div class="form-text">Optional. Pick one or several files, up to 10 MB each. They are saved together with the project, like the images.
+            If an error shows, choose the files again.</div>
+        @if (ViewBag.Files is List<ProjectFile> existing && existing.Count > 0)
+        {
+            <div class="form-text">Already uploaded: @string.Join(", ", existing.Select(f => f.FileName)).
+                <a asp-controller="Files" asp-action="Index" asp-route-projectId="@Model.ProjectId">Manage files</a></div>
+        }
+        <div class="text-danger">@Html.ValidationMessage("Uploads")</div>
     </div>
 
     <div>

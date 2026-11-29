@@ -99,6 +99,22 @@ public class ProjectFileRepository
         await command.ExecuteNonQueryAsync();
     }
 
+    // CREATE inside someone else's transaction: used when a project is saved together with its files.
+    // It does NOT open its own connection; ProjectRepository owns the transaction.
+    public async Task InsertAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, long projectId, UploadedFile file)
+    {
+        await using var command = new NpgsqlCommand(
+            "INSERT INTO portfolio.project_file (project_id, file_name, content_type, file_size, file_data) " +
+            "VALUES (@project_id, @file_name, @content_type, @file_size, @file_data);",
+            connection, transaction);
+        command.Parameters.AddWithValue("project_id", projectId);
+        command.Parameters.AddWithValue("file_name", file.FileName);
+        command.Parameters.AddWithValue("content_type", file.ContentType);
+        command.Parameters.AddWithValue("file_size", file.Data.Length);
+        command.Parameters.AddWithValue("file_data", file.Data);
+        await command.ExecuteNonQueryAsync();
+    }
+
     // DELETE: one file.
     public async Task DeleteAsync(long id)
     {
