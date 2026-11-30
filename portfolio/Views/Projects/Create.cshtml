@@ -35,7 +35,7 @@
             <span asp-validation-for="StartedOn" class="text-danger"></span>
         </div>
         <div class="col-md-6 mb-3">
-            <label asp-for="EndedOn" class="form-label">Date ended <span class="text-muted">(leave empty if ongoing)</span></label>
+            <label asp-for="EndedOn" class="form-label">Date finished <span class="text-muted">(leave empty if ongoing)</span></label>
             <input asp-for="EndedOn" type="date" value="@(Model.EndedOn?.ToString("yyyy-MM-dd"))" class="form-control" />
             <span asp-validation-for="EndedOn" class="text-danger"></span>
         </div>
