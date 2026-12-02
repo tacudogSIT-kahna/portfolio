@@ -14,10 +14,10 @@ public class CourseRepository
         _dataSource = dataSource;
     }
 
-    // Every course SELECT starts the same way, so ReadCourse can read by position 0 to 6.
+    // Every course SELECT starts the same way, so ReadCourse can read by position 0 to 7.
     // LEFT JOIN + COUNT(p.project_id): a course with no projects is kept, with a count of 0.
     private const string SelectCourses =
-        "SELECT c.course_id, c.code, c.title, c.units, c.term_taken, c.description, COUNT(p.project_id) " +
+        "SELECT c.course_id, c.code, c.title, c.units, c.term_taken, c.description, COUNT(p.project_id), c.theme_color " +
         "FROM portfolio.course c " +
         "LEFT JOIN portfolio.project p ON p.course_id = c.course_id ";
 
@@ -32,7 +32,8 @@ public class CourseRepository
             Units = reader.GetInt32(3),
             TermTaken = reader.GetString(4),
             Description = reader.IsDBNull(5) ? null : reader.GetString(5),   // NULL becomes null
-            ProjectCount = reader.GetInt64(6)
+            ProjectCount = reader.GetInt64(6),
+            ThemeColor = reader.GetString(7)
         };
     }
 
@@ -66,8 +67,8 @@ public class CourseRepository
     // CREATE: the database chooses course_id.
     public async Task AddAsync(Course course)
     {
-        const string sql = "INSERT INTO portfolio.course (code, title, units, term_taken, description) " +
-                           "VALUES (@code, @title, @units, @term_taken, @description);";
+        const string sql = "INSERT INTO portfolio.course (code, title, units, term_taken, description, theme_color) " +
+                           "VALUES (@code, @title, @units, @term_taken, @description, @theme_color);";
 
         await using var command = _dataSource.CreateCommand(sql);
         command.Parameters.AddWithValue("code", course.Code);
@@ -75,6 +76,7 @@ public class CourseRepository
         command.Parameters.AddWithValue("units", course.Units);
         command.Parameters.AddWithValue("term_taken", course.TermTaken);
         command.Parameters.AddWithValue("description", (object?)course.Description ?? DBNull.Value);
+        command.Parameters.AddWithValue("theme_color", course.ThemeColor);
         await command.ExecuteNonQueryAsync();
     }
 
@@ -83,7 +85,7 @@ public class CourseRepository
     {
         const string sql = "UPDATE portfolio.course " +
                            "SET code = @code, title = @title, units = @units, " +
-                           "    term_taken = @term_taken, description = @description " +
+                           "    term_taken = @term_taken, description = @description, theme_color = @theme_color " +
                            "WHERE course_id = @id;";
 
         await using var command = _dataSource.CreateCommand(sql);
@@ -92,6 +94,7 @@ public class CourseRepository
         command.Parameters.AddWithValue("units", course.Units);
         command.Parameters.AddWithValue("term_taken", course.TermTaken);
         command.Parameters.AddWithValue("description", (object?)course.Description ?? DBNull.Value);
+        command.Parameters.AddWithValue("theme_color", course.ThemeColor);
         command.Parameters.AddWithValue("id", course.CourseId);
         return await command.ExecuteNonQueryAsync() > 0;      // rows changed
     }

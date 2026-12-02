@@ -11,13 +11,16 @@ public class PortfolioController : Controller
     private readonly ProjectRepository _projects;
     private readonly ProjectImageRepository _images;
     private readonly ProjectFileRepository _files;
+    private readonly ProjectFolderRepository _folders;
 
-    public PortfolioController(CourseRepository courses, ProjectRepository projects, ProjectImageRepository images, ProjectFileRepository files)
+    public PortfolioController(CourseRepository courses, ProjectRepository projects, ProjectImageRepository images,
+                               ProjectFileRepository files, ProjectFolderRepository folders)
     {
         _courses = courses;
         _projects = projects;
         _images = images;
         _files = files;
+        _folders = folders;
     }
 
     // GET / or /Portfolio : the courses, plus search results when ?q= is given.
@@ -33,7 +36,7 @@ public class PortfolioController : Controller
         return View(courses);
     }
 
-    // GET /Portfolio/CourseDetails/4 : one course and its projects.
+    // GET /Portfolio/CourseDetails/4 : one course, its folders and its projects.
     public async Task<IActionResult> CourseDetails(long id)
     {
         var course = await _courses.GetByIdAsync(id);
@@ -42,11 +45,12 @@ public class PortfolioController : Controller
             return NotFound();                                   // 404 for an id that does not exist
         }
 
+        ViewBag.Folders = await _folders.GetByCourseAsync(id);
         ViewBag.Projects = await _projects.GetByCourseAsync(id);
         return View(course);
     }
 
-    // GET /Portfolio/ProjectDetails/5 : one project, its images and its video.
+    // GET /Portfolio/ProjectDetails/5 : one project, its images, files and its video.
     public async Task<IActionResult> ProjectDetails(long id)
     {
         var project = await _projects.GetByIdAsync(id);

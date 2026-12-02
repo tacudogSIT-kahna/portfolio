@@ -1,6 +1,7 @@
 ﻿@model List<Project>
 @{
     ViewData["Title"] = "Projects (editor)";
+    var folders = ViewBag.Folders as List<ProjectFolder> ?? new List<ProjectFolder>();
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -18,11 +19,11 @@
                 <th class="no">No.</th>
                 <th>Project</th>
                 <th>Course</th>
+                <th>Folder</th>
                 <th>Score</th>
-                <th>Started</th>
-                <th>Ended</th>
+                <th>Date started</th>
+                <th>Date finished</th>
                 <th class="num">Images</th>
-                <th>Video</th>
                 <th></th>
             </tr>
         </thead>
@@ -34,21 +35,43 @@
             @for (var i = 0; i < Model.Count; i++)
             {
                 var p = Model[i];
+                var myFolders = folders.Where(f => f.CourseId == p.CourseId).ToList();
                 <tr>
                     <td class="no">@((i + 1).ToString("000"))</td>
-                    <td class="main">@p.Title</td>
-                    <td><span class="code-badge">@p.CourseCode</span></td>
-                    <td><span class="score-pill @p.ScoreClass">@p.ScoreText</span></td>
-                    <td>@(p.StartedOn?.ToString("yyyy-MM-dd"))</td>
-                    <td>@(p.EndedOn?.ToString("yyyy-MM-dd") ?? "Ongoing")</td>
+                    <td class="main"><div class="marquee" title="@p.Title"><span>@p.Title</span></div></td>
+                    <td><span class="code-badge" style="background:@p.CourseColor;color:@p.CourseText">@p.CourseCode</span></td>
+                    <td>
+                        @if (myFolders.Count == 0)
+                        {
+                            <span class="faint">No folders yet</span>
+                        }
+                        else
+                        {
+                            @* Changing the dropdown moves the project at once. *@
+                            <form asp-action="Move" method="post" class="move-form">
+                                <input type="hidden" name="id" value="@p.ProjectId" />
+                                <select name="folderId" class="form-select form-select-sm folder-select" onchange="this.form.submit()" aria-label="Move to folder">
+                                    <option value="">(no folder)</option>
+                                    @foreach (var f in myFolders)
+                                    {
+                                        <option value="@f.FolderId" selected="@(p.FolderId == f.FolderId)">@f.Name</option>
+                                    }
+                                </select>
+                            </form>
+                        }
+                    </td>
+                    <td><span class="score-pill @p.ScoreClass" title="@p.PercentText">@p.ScoreText</span></td>
+                    <td class="nowrap">@p.StartedText</td>
+                    <td class="nowrap">@(p.EndedOn is null ? "Ongoing" : p.IsSameDay ? "Same day" : p.EndedText)</td>
                     <td class="num">@p.ImageCount</td>
-                    <td>@(string.IsNullOrEmpty(p.VideoUrl) ? "—" : "Yes")</td>
                     <td class="actions">
-                        <a asp-controller="Portfolio" asp-action="ProjectDetails" asp-route-id="@p.ProjectId" class="btn btn-sm btn-outline-primary">View</a>
-                        <a asp-controller="Images" asp-action="Index" asp-route-projectId="@p.ProjectId" class="btn btn-sm btn-outline-secondary">Images</a>
-                        <a asp-controller="Files" asp-action="Index" asp-route-projectId="@p.ProjectId" class="btn btn-sm btn-outline-secondary">Files</a>
-                        <a asp-action="Edit" asp-route-id="@p.ProjectId" class="btn btn-sm btn-outline-secondary">Edit</a>
-                        <a asp-action="Delete" asp-route-id="@p.ProjectId" class="btn btn-sm btn-outline-danger">Delete</a>
+                        <div class="btn-row">
+                            <a asp-controller="Portfolio" asp-action="ProjectDetails" asp-route-id="@p.ProjectId" class="btn btn-sm btn-outline-primary">View</a>
+                            <a asp-controller="Images" asp-action="Index" asp-route-projectId="@p.ProjectId" class="btn btn-sm btn-outline-secondary">Images</a>
+                            <a asp-controller="Files" asp-action="Index" asp-route-projectId="@p.ProjectId" class="btn btn-sm btn-outline-secondary">Files</a>
+                            <a asp-action="Edit" asp-route-id="@p.ProjectId" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@p.ProjectId" class="btn btn-sm btn-outline-danger">Delete</a>
+                        </div>
                     </td>
                 </tr>
             }

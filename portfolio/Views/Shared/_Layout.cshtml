@@ -1,7 +1,7 @@
 ﻿@{
     // Which side are we on? The editor controllers are the editor side; everything else is the viewer side.
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
-    var inEditor = controller is "Courses" or "Projects" or "Images" or "Files";
+    var inEditor = controller is "Courses" or "Projects" or "Images" or "Files" or "Folders";
     var signedIn = User.Identity?.IsAuthenticated == true;
 }
 <!DOCTYPE html>
@@ -69,6 +69,14 @@
     @* Every page sits in the same centred panel, over the moving background. *@
     <main class="page-wrap">
         <div class="page-panel">
+            @if (TempData["Saved"] is string saved)
+            {
+                <div class="alert alert-success flash" role="status">@saved</div>
+            }
+            @if (TempData["Error"] is string problem)
+            {
+                <div class="alert alert-danger flash" role="alert">@problem</div>
+            }
             @RenderBody()
         </div>
     </main>
@@ -79,6 +87,7 @@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

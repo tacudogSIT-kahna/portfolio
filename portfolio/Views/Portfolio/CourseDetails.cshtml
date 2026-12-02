@@ -2,30 +2,100 @@
 @{
     ViewData["Title"] = Model.Code;
     var projects = (List<Project>)ViewBag.Projects;
+    var folders = (List<ProjectFolder>)ViewBag.Folders;
+    var loose = projects.Where(p => p.FolderId == null).ToList();
 }
 
 <nav class="meta mb-3"><a asp-action="Index">Courses</a> / @Model.Code</nav>
 
-<section class="hero">
+<section class="hero themed" style="--c:@Model.ThemeColor;--ct:@Model.ThemeText">
     <span class="code-badge">@Model.Code</span>
     <h1 class="mt-2">@Model.Title</h1>
-    <p class="mb-1">@(Model.Description ?? "No description yet.")</p>
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        @* white-space: pre-line (see .desc) keeps the line breaks and blank lines typed in the editor *@
+        <p class="desc">@Model.Description</p>
+    }
     <p class="meta mb-0">@Model.Units units · taken in @Model.TermTaken</p>
 </section>
 
-<h2 class="h4 mb-3">Projects <span class="meta">(@projects.Count)</span></h2>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">Projects <span class="meta">(@projects.Count)</span></h2>
+    @if (folders.Count > 0)
+    {
+        <div class="btn-group btn-group-sm" role="group" aria-label="Open or close every folder">
+            <button type="button" class="btn btn-outline-secondary" data-folders-open>Expand all</button>
+            <button type="button" class="btn btn-outline-secondary" data-folders-close>Collapse all</button>
+        </div>
+    }
+</div>
+
 @if (projects.Count == 0)
 {
     <p class="text-muted">No projects in this course yet.</p>
 }
-else
+
+@if (loose.Count > 0 && folders.Count == 0)
 {
     <div class="row g-3">
-        @foreach (var p in projects)
+        @foreach (var p in loose)
         {
-            <div class="col-md-6 col-lg-4">
+            <div class="col-md-6 col-xl-4">
                 <partial name="_ProjectCard" model="p" />
             </div>
         }
     </div>
+}
+
+@* Each folder is a row that opens and closes, like Blackboard. *@
+@foreach (var f in folders)
+{
+    var inFolder = projects.Where(p => p.FolderId == f.FolderId).ToList();
+    <details class="folder-row" data-folder style="--c:@Model.ThemeColor">
+        <summary>
+            <svg class="folder-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+            <span class="folder-name">@f.Name</span>
+            <span class="folder-count">@(inFolder.Count == 1 ? "1 project" : $"{inFolder.Count} projects")</span>
+            <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="folder-body">
+            @if (inFolder.Count == 0)
+            {
+                <p class="text-muted mb-0">This folder is empty.</p>
+            }
+            else
+            {
+                <div class="row g-3">
+                    @foreach (var p in inFolder)
+                    {
+                        <div class="col-md-6 col-xl-4">
+                            <partial name="_ProjectCard" model="p" />
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </details>
+}
+
+@if (loose.Count > 0 && folders.Count > 0)
+{
+    <details class="folder-row" data-folder open style="--c:@Model.ThemeColor">
+        <summary>
+            <svg class="folder-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+            <span class="folder-name">Not in a folder</span>
+            <span class="folder-count">@(loose.Count == 1 ? "1 project" : $"{loose.Count} projects")</span>
+            <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="folder-body">
+            <div class="row g-3">
+                @foreach (var p in loose)
+                {
+                    <div class="col-md-6 col-xl-4">
+                        <partial name="_ProjectCard" model="p" />
+                    </div>
+                }
+            </div>
+        </div>
+    </details>
 }

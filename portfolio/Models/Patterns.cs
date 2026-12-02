@@ -16,4 +16,7 @@ public static class Patterns
     // 3. A course code: 2 to 6 capital letters, an optional space or dash, 1 to 4 digits, an optional capital.
     //    Passes: IT 205, CC101, NSTP-1, GE 4A.   Fails: it205, 205, IT.
     public const string CourseCode = @"^[A-Z]{2,6}[ -]?[0-9]{1,4}[A-Z]?$";
+
+    // 4. A colour written as a hex code: # and six hexadecimal digits (for example #E4572E).
+    public const string HexColor = @"^#[0-9A-Fa-f]{6}$";
 }

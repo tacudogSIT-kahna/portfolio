@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-namespace portfolio.Views.Portfolio
+namespace portfolio.Views.Projects
 {
-    public class FileViewerModel : PageModel
+    public class SubmittedModel : PageModel
     {
         public void OnGet()
         {
