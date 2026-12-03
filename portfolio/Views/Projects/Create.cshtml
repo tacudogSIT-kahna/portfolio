@@ -3,81 +3,121 @@
     ViewData["Title"] = "Add a project";
 }
 
-<h1 class="mb-3">Add a project</h1>
+<h1 class="mb-3 wide">Add a project</h1>
 
-<form asp-action="Create" method="post" enctype="multipart/form-data" class="card card-body form-card" style="max-width:42rem">
+<form asp-action="Create" method="post" enctype="multipart/form-data" class="card card-body form-card form-wide">
     <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
 
-    <div class="mb-3">
-        <label asp-for="CourseId" class="form-label">Course</label>
-        <select asp-for="CourseId" asp-items="ViewBag.Courses" class="form-select">
-            <option value="">(choose a course)</option>
-        </select>
-        <span asp-validation-for="CourseId" class="text-danger"></span>
-    </div>
+    @{
+        var allFolders = ViewBag.Folders as List<ProjectFolder> ?? new List<ProjectFolder>();
+    }
 
-    <div class="mb-3">
-        <label asp-for="Title" class="form-label">Project title</label>
-        <input asp-for="Title" class="form-control" />
-        <span asp-validation-for="Title" class="text-danger"></span>
-    </div>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label asp-for="CourseId" class="form-label">Course</label>
+                    <select asp-for="CourseId" asp-items="ViewBag.Courses" class="form-select" data-course-select>
+                        <option value="">(choose a course)</option>
+                    </select>
+                    <span asp-validation-for="CourseId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="FolderId" class="form-label">Folder</label>
+                    <select asp-for="FolderId" class="form-select" data-folder-select>
+                        <option value="">(no folder)</option>
+                        @foreach (var f in allFolders)
+                        {
+                            <option value="@f.FolderId" data-course="@f.CourseId">@f.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="FolderId" class="text-danger"></span>
+                </div>
+            </div>
 
-    <div class="mb-3">
-        <label asp-for="Summary" class="form-label"></label>
-        <textarea asp-for="Summary" class="form-control" rows="3"></textarea>
-        <span asp-validation-for="Summary" class="text-danger"></span>
-    </div>
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label">Project title</label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
 
-    <div class="row">
-        <div class="col-md-6 mb-3">
-            <label asp-for="StartedOn" class="form-label">Date started</label>
-            <input asp-for="StartedOn" type="date" value="@(Model.StartedOn?.ToString("yyyy-MM-dd"))" class="form-control" />
-            <span asp-validation-for="StartedOn" class="text-danger"></span>
+            <div class="mb-3">
+                <label asp-for="Summary" class="form-label"></label>
+                <textarea asp-for="Summary" class="form-control" rows="6"
+                          placeholder="Write it in short paragraphs. Blank lines and line breaks are kept on the page."></textarea>
+                <span asp-validation-for="Summary" class="text-danger"></span>
+            </div>
+
+            <div class="row g-3 mb-1">
+                <div class="col-md-6">
+                    <label asp-for="StartedOn" class="form-label">Date started</label>
+                    <input asp-for="StartedOn" type="date" value="@(Model.StartedOn?.ToString("yyyy-MM-dd"))" class="form-control" />
+                    <span asp-validation-for="StartedOn" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 @(Model.SameDay ? "d-none" : "")" data-end-wrap>
+                    <label asp-for="EndedOn" class="form-label">Date finished <span class="text-muted">(empty = ongoing)</span></label>
+                    <input asp-for="EndedOn" type="date" value="@(Model.EndedOn?.ToString("yyyy-MM-dd"))" class="form-control" />
+                    <span asp-validation-for="EndedOn" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="SameDay" class="form-check-input" data-sameday />
+                <label asp-for="SameDay" class="form-check-label">Finished on the same day</label>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="VideoUrl" class="form-label">Demo video (YouTube link)</label>
+                <input asp-for="VideoUrl" class="form-control" placeholder="https://youtu.be/abcdefghijk" />
+                <span asp-validation-for="VideoUrl" class="text-danger"></span>
+            </div>
         </div>
-        <div class="col-md-6 mb-3">
-            <label asp-for="EndedOn" class="form-label">Date ended <span class="text-muted">(leave empty if ongoing)</span></label>
-            <input asp-for="EndedOn" type="date" value="@(Model.EndedOn?.ToString("yyyy-MM-dd"))" class="form-control" />
-            <span asp-validation-for="EndedOn" class="text-danger"></span>
+
+        <div class="col-lg-6">
+            <div class="mb-3">
+                <label class="form-label">Score <span class="text-muted">(optional)</span></label>
+                <div class="row g-2 align-items-center">
+                    <div class="col-4 col-md-3">
+                        <input asp-for="Score" type="number" step="0.01" min="0" class="form-control" placeholder="56" data-score aria-label="Score" />
+                    </div>
+                    <div class="col-auto">out of</div>
+                    <div class="col-4 col-md-3">
+                        <input asp-for="ScoreTotal" type="number" step="0.01" min="0.01" class="form-control" placeholder="60" data-total aria-label="Score is over" />
+                    </div>
+                    <div class="col-auto"><span class="score-pill score-none" data-score-preview>Not scored</span></div>
+                </div>
+                <div class="form-text">Pass mark: 75 percent. Green from 90, light green from 75, yellow from 65, orange from 50, red below 50.</div>
+                <span asp-validation-for="Score" class="text-danger"></span>
+                <span asp-validation-for="ScoreTotal" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Notes" class="form-label">Notes (private notepad)</label>
+                <textarea asp-for="Notes" class="form-control notes-input" rows="6"
+                          placeholder="What you learned, problems you solved, ideas to improve..."></textarea>
+                <span asp-validation-for="Notes" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ImageUrls" class="form-label">Image URLs</label>
+                <textarea asp-for="ImageUrls" class="form-control" rows="4"
+                          placeholder="https://.../screenshot1.png&#10;https://.../screenshot2.png"></textarea>
+                <div class="form-text">One public URL per line. Saved together with the project: if one fails, nothing is saved.</div>
+                <span asp-validation-for="ImageUrls" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label for="uploads" class="form-label">Documents (PDF, Word or PowerPoint)</label>
+                <input id="uploads" name="uploads" type="file" class="form-control" multiple accept=".pdf,.doc,.docx,.ppt,.pptx" />
+                <div class="form-text">
+                    Optional. Pick one or several files, up to 10 MB each. They are saved together with the project.
+                    If an error shows, choose the files again.
+                </div>
+                <div class="text-danger">@Html.ValidationMessage("Uploads")</div>
+            </div>
         </div>
     </div>
 
-    <div class="mb-3">
-        <label asp-for="VideoUrl" class="form-label">Demo video (YouTube link)</label>
-        <input asp-for="VideoUrl" class="form-control" placeholder="https://youtu.be/abcdefghijk" />
-        <span asp-validation-for="VideoUrl" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="Score" class="form-label">Score (0 to 100, optional)</label>
-        <input asp-for="Score" type="number" step="0.01" min="0" max="100" class="form-control" style="max-width:12rem" placeholder="e.g. 92.5" />
-        <div class="form-text">Leave it empty if the project is not scored yet.</div>
-        <span asp-validation-for="Score" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="Notes" class="form-label">Notes (private notepad)</label>
-        <textarea asp-for="Notes" class="form-control notes-input" rows="6"
-                  placeholder="What you learned, problems you solved, ideas to improve..."></textarea>
-        <span asp-validation-for="Notes" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="ImageUrls" class="form-label">Image URLs</label>
-        <textarea asp-for="ImageUrls" class="form-control" rows="5"
-                  placeholder="https://.../screenshot1.png&#10;https://.../screenshot2.png"></textarea>
-        <div class="form-text">One public URL per line. Saved together with the project: if one fails, nothing is saved.</div>
-        <span asp-validation-for="ImageUrls" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label for="uploads" class="form-label">Documents (PDF, Word or PowerPoint)</label>
-        <input id="uploads" name="uploads" type="file" class="form-control" multiple accept=".pdf,.doc,.docx,.ppt,.pptx" />
-        <div class="form-text">Optional. Pick one or several files, up to 10 MB each. They are saved together with the project, like the images.
-            If an error shows, choose the files again.</div>
-        <div class="text-danger">@Html.ValidationMessage("Uploads")</div>
-    </div>
-
-    <div>
+    <div class="mt-2">
         <button type="submit" class="btn btn-primary">Save</button>
         <a asp-action="Index" class="btn btn-link">Cancel</a>
     </div>

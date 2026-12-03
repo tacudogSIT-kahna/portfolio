@@ -1,0 +1,19 @@
+﻿@model Project
+@{
+    ViewData["Title"] = "Successfully submitted";
+}
+
+<div class="submitted text-center">
+    <div class="check-circle" aria-hidden="true">
+        <svg viewBox="0 0 52 52"><path d="M14 27l8 8 16-17" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </div>
+    <h1>Successfully submitted!</h1>
+    <p class="lead mb-1">“@Model.Title” was added to <span class="code-badge" style="background:@Model.CourseColor;color:@Model.CourseText">@Model.CourseCode</span>@(Model.FolderName != null ? " › " + Model.FolderName : "").</p>
+    <p class="text-muted">What would you like to do next?</p>
+
+    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+        <a asp-action="Index" class="btn btn-primary btn-lg">View it in Projects</a>
+        <a asp-action="Create" asp-route-courseId="@Model.CourseId" asp-route-folderId="@Model.FolderId" class="btn btn-outline-primary btn-lg">Add another project</a>
+        <a asp-controller="Portfolio" asp-action="ProjectDetails" asp-route-id="@Model.ProjectId" class="btn btn-link btn-lg">Open the project page</a>
+    </div>
+</div>

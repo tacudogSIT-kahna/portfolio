@@ -16,7 +16,7 @@
         <thead>
             <tr>
                 <th class="no">No.</th>
-                <th>Code</th>
+                <th>Course</th>
                 <th>Title</th>
                 <th>Term taken</th>
                 <th class="num">Units</th>
@@ -35,14 +35,17 @@
                 var c = Model[i];
                 <tr>
                     <td class="no">@((i + 1).ToString("000"))</td>
-                    <td><span class="code-badge">@c.Code</span></td>
-                    <td class="main">@c.Title</td>
-                    <td>@c.TermTaken</td>
+                    <td><span class="code-badge" style="background:@c.ThemeColor;color:@c.ThemeText">@c.Code</span></td>
+                    <td class="main"><div class="marquee" title="@c.Title"><span>@c.Title</span></div></td>
+                    <td class="nowrap">@c.TermTaken</td>
                     <td class="num">@c.Units</td>
                     <td class="num">@c.ProjectCount</td>
                     <td class="actions">
-                        <a asp-action="Edit" asp-route-id="@c.CourseId" class="btn btn-sm btn-outline-secondary">Edit</a>
-                        <a asp-action="Delete" asp-route-id="@c.CourseId" class="btn btn-sm btn-outline-danger">Delete</a>
+                        <div class="btn-row">
+                            <a asp-controller="Folders" asp-action="Index" asp-route-courseId="@c.CourseId" class="btn btn-sm btn-outline-primary">Folders</a>
+                            <a asp-action="Edit" asp-route-id="@c.CourseId" class="btn btn-sm btn-outline-secondary">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@c.CourseId" class="btn btn-sm btn-outline-danger">Delete</a>
+                        </div>
                     </td>
                 </tr>
             }

@@ -1,0 +1,16 @@
+﻿@model ProjectFolder
+@{
+    ViewData["Title"] = "Delete a folder";
+}
+
+<h1 class="mb-3">Delete a folder</h1>
+
+<div class="card card-body form-card">
+    <p>Are you sure you want to delete the folder “@Model.Name” of @Model.CourseCode?</p>
+    <p class="text-muted small">Its @Model.ProjectCount project(s) are <strong>not</strong> deleted. They just leave the folder.</p>
+
+    <form asp-action="Delete" asp-route-id="@Model.FolderId" method="post">
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a asp-action="Index" asp-route-courseId="@Model.CourseId" class="btn btn-link">Cancel</a>
+    </form>
+</div>

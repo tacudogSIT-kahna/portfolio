@@ -20,6 +20,7 @@ builder.Services.AddScoped<CourseRepository>();
 builder.Services.AddScoped<ProjectImageRepository>();
 builder.Services.AddScoped<ProjectRepository>();
 builder.Services.AddScoped<ProjectFileRepository>();
+builder.Services.AddScoped<ProjectFolderRepository>();
 
 // Sign-in for the editor side (extra credit). The password itself is in User Secrets, not here.
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

@@ -17,19 +17,22 @@ public class ProjectRepository
         _files = files;
     }
 
-    // Every project SELECT starts this way: positions 0 to 12 match ReadProject.
-    //  0 project_id  1 course_id  2 title  3 summary  4 video_url  5 started_on  6 ended_on  7 notes  8 score
-    //  9 course code  10 course title  11 image count  12 cover image (the first image, or NULL)
+    // Every project SELECT starts this way: positions 0 to 16 match ReadProject.
+    //  0 project_id  1 course_id  2 title  3 summary  4 video_url  5 started_on  6 ended_on  7 notes
+    //  8 score  9 score_total  10 folder_id  11 folder name
+    //  12 course code  13 course title  14 course colour  15 image count  16 cover image (the first image, or NULL)
     private const string SelectProjects =
-        "SELECT p.project_id, p.course_id, p.title, p.summary, p.video_url, p.started_on, p.ended_on, p.notes, p.score, " +
-        "       c.code, c.title, COUNT(i.image_id), " +
+        "SELECT p.project_id, p.course_id, p.title, p.summary, p.video_url, p.started_on, p.ended_on, p.notes, " +
+        "       p.score, p.score_total, p.folder_id, fo.name, " +
+        "       c.code, c.title, c.theme_color, COUNT(i.image_id), " +
         "       (SELECT i2.image_url FROM portfolio.project_image i2 " +
         "        WHERE i2.project_id = p.project_id ORDER BY i2.image_id LIMIT 1) " +
         "FROM portfolio.project p " +
         "JOIN portfolio.course c ON c.course_id = p.course_id " +
+        "LEFT JOIN portfolio.project_folder fo ON fo.folder_id = p.folder_id " +
         "LEFT JOIN portfolio.project_image i ON i.project_id = p.project_id ";
 
-    private const string GroupBy = "GROUP BY p.project_id, c.code, c.title ";
+    private const string GroupBy = "GROUP BY p.project_id, c.code, c.title, c.theme_color, fo.name ";
 
     private static Project ReadProject(NpgsqlDataReader reader)
     {
@@ -44,10 +47,14 @@ public class ProjectRepository
             EndedOn = reader.IsDBNull(6) ? null : reader.GetFieldValue<DateOnly>(6),
             Notes = reader.IsDBNull(7) ? null : reader.GetString(7),
             Score = reader.IsDBNull(8) ? null : reader.GetDecimal(8),
-            CourseCode = reader.GetString(9),
-            CourseTitle = reader.GetString(10),
-            ImageCount = reader.GetInt64(11),
-            CoverUrl = reader.IsDBNull(12) ? null : reader.GetString(12)
+            ScoreTotal = reader.GetDecimal(9),
+            FolderId = reader.IsDBNull(10) ? null : reader.GetInt64(10),
+            FolderName = reader.IsDBNull(11) ? null : reader.GetString(11),
+            CourseCode = reader.GetString(12),
+            CourseTitle = reader.GetString(13),
+            CourseColor = reader.GetString(14),
+            ImageCount = reader.GetInt64(15),
+            CoverUrl = reader.IsDBNull(16) ? null : reader.GetString(16)
         };
     }
 
@@ -102,7 +109,7 @@ public class ProjectRepository
         return await reader.ReadAsync() ? ReadProject(reader) : null;
     }
 
-    // Puts the project's eight columns into a command's parameters.
+    // Puts the project's ten columns into a command's parameters.
     private static void AddProjectParameters(NpgsqlCommand command, Project project)
     {
         command.Parameters.AddWithValue("course_id", project.CourseId!.Value);
@@ -113,6 +120,8 @@ public class ProjectRepository
         command.Parameters.AddWithValue("ended_on", (object?)project.EndedOn ?? DBNull.Value);
         command.Parameters.AddWithValue("notes", (object?)project.Notes ?? DBNull.Value);
         command.Parameters.AddWithValue("score", (object?)project.Score ?? DBNull.Value);
+        command.Parameters.AddWithValue("score_total", project.ScoreTotal!.Value);
+        command.Parameters.AddWithValue("folder_id", (object?)project.FolderId ?? DBNull.Value);
     }
 
     // CREATE: a project, its images AND its files, inside ONE transaction.
@@ -128,8 +137,8 @@ public class ProjectRepository
         {
             long newId;
             await using (var insert = new NpgsqlCommand(
-                "INSERT INTO portfolio.project (course_id, title, summary, video_url, started_on, ended_on, notes, score) " +
-                "VALUES (@course_id, @title, @summary, @video_url, @started_on, @ended_on, @notes, @score) " +
+                "INSERT INTO portfolio.project (course_id, title, summary, video_url, started_on, ended_on, notes, score, score_total, folder_id) " +
+                "VALUES (@course_id, @title, @summary, @video_url, @started_on, @ended_on, @notes, @score, @score_total, @folder_id) " +
                 "RETURNING project_id;", connection, transaction))
             {
                 AddProjectParameters(insert, project);
@@ -171,7 +180,8 @@ public class ProjectRepository
             await using (var update = new NpgsqlCommand(
                 "UPDATE portfolio.project " +
                 "SET course_id = @course_id, title = @title, summary = @summary, " +
-                "    video_url = @video_url, started_on = @started_on, ended_on = @ended_on, notes = @notes, score = @score " +
+                "    video_url = @video_url, started_on = @started_on, ended_on = @ended_on, notes = @notes, score = @score, " +
+                "    score_total = @score_total, folder_id = @folder_id " +
                 "WHERE project_id = @id;", connection, transaction))
             {
                 AddProjectParameters(update, project);
@@ -206,7 +216,18 @@ public class ProjectRepository
         }
     }
 
-    // DELETE: the project; its images go with it (ON DELETE CASCADE).
+    // UPDATE: move a project into a folder (or out of every folder when folderId is null).
+    // The database refuses a folder of ANOTHER course (23503, fk_project_folder). Returns false when no project has that id.
+    public async Task<bool> MoveAsync(long id, long? folderId)
+    {
+        const string sql = "UPDATE portfolio.project SET folder_id = @folder_id WHERE project_id = @id;";
+        await using var command = _dataSource.CreateCommand(sql);
+        command.Parameters.AddWithValue("folder_id", (object?)folderId ?? DBNull.Value);
+        command.Parameters.AddWithValue("id", id);
+        return await command.ExecuteNonQueryAsync() > 0;
+    }
+
+    // DELETE: the project; its images and files go with it (ON DELETE CASCADE).
     public async Task DeleteAsync(long id)
     {
         const string sql = "DELETE FROM portfolio.project WHERE project_id = @id;";

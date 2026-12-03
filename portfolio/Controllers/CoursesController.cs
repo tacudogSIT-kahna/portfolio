@@ -28,6 +28,27 @@ public class CoursesController : Controller
         base.OnActionExecuting(context);
     }
 
+    // Turns the database's refusal into a message under the right box. Returns true when it knows the refusal,
+    // so "catch ... when (Explain(ex))" only catches the refusals we understand; anything else shows the friendly error page.
+    private bool Explain(PostgresException ex)
+    {
+        switch (ex.SqlState)
+        {
+            case PostgresErrorCodes.UniqueViolation:                                                      // 23505
+                ModelState.AddModelError("Code", "Another course already uses this code.");
+                return true;
+
+            case PostgresErrorCodes.CheckViolation when ex.ConstraintName == "chk_course_color":          // 23514
+                ModelState.AddModelError("ThemeColor", "The database refused this colour. Choose another one.");
+                return true;
+
+            case PostgresErrorCodes.CheckViolation:                                                       // 23514
+                ModelState.AddModelError("Units", "The database refused these units. Use a number from 1 to 6.");
+                return true;
+        }
+        return false;
+    }
+
     // GET /Courses : the editor's table of courses.
     public async Task<IActionResult> Index()
     {
@@ -37,7 +58,12 @@ public class CoursesController : Controller
     // GET /Courses/Create : an empty form.
     public IActionResult Create()
     {
-        return View(new Course { Semester = Terms.Semesters[0], SchoolYear = Terms.CurrentSchoolYear() });
+        return View(new Course
+        {
+            Semester = Terms.Semesters[0],
+            SchoolYear = Terms.CurrentSchoolYear(),
+            ThemeColor = ThemeColors.All[0].Hex
+        });
     }
 
     // POST /Courses/Create : the form was submitted.
@@ -54,17 +80,12 @@ public class CoursesController : Controller
         {
             await _courses.AddAsync(course);
         }
-        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)          // 23505
+        catch (PostgresException ex) when (Explain(ex))
         {
-            ModelState.AddModelError("Code", "Another course already uses this code.");
-            return View(course);
-        }
-        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.CheckViolation)           // 23514
-        {
-            ModelState.AddModelError("Units", "The database refused these units. Use a number from 1 to 6.");
             return View(course);
         }
 
+        TempData["Saved"] = $"“{course.Code}” was added.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -96,17 +117,12 @@ public class CoursesController : Controller
                 return NotFound();                               // the course was deleted meanwhile
             }
         }
-        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        catch (PostgresException ex) when (Explain(ex))
         {
-            ModelState.AddModelError("Code", "Another course already uses this code.");
-            return View(course);
-        }
-        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.CheckViolation)
-        {
-            ModelState.AddModelError("Units", "The database refused these units. Use a number from 1 to 6.");
             return View(course);
         }
 
+        TempData["Saved"] = $"“{course.Code}” was saved.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -141,6 +157,7 @@ public class CoursesController : Controller
             return View("Delete", course);
         }
 
+        TempData["Saved"] = "The course was deleted.";
         return RedirectToAction(nameof(Index));
     }
 }

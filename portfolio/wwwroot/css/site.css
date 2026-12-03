@@ -1,4 +1,4 @@
-/* Portfolio: blue palette, a moving wave background, one centred panel, dark lists. */
+/* Portfolio: blue palette, a moving wave background, one wide centred panel, dark lists, course colours. */
 :root {
     --navy-900: #001D39;
     --navy-700: #0A4174;
@@ -8,7 +8,7 @@
     --sky: #7BBDE8;
     --ice: #BDD8E9;
     --ink: #0b2540;
-    --muted: #5f7488;
+    --muted: #43586c;
     --panel: rgba(244, 249, 253, .95);
     --card: #ffffff;
     --radius: 16px;
@@ -30,6 +30,10 @@ h1, h2, h3, .brand-font {
     font-family: "Fraunces", Georgia, serif;
     font-weight: 700;
     letter-spacing: -0.01em;
+}
+
+.text-muted, .meta, .form-text {
+    color: var(--muted) !important;
 }
 
 /* ================= the moving background ================= */
@@ -164,6 +168,10 @@ h1, h2, h3, .brand-font {
     filter: invert(1);
 }
 
+.navbar .btn-link {
+    color: var(--ice) !important;
+}
+
 .brand-mark {
     display: inline-block;
     background: var(--sky);
@@ -183,7 +191,7 @@ h1, h2, h3, .brand-font {
 }
 
 .mode-viewer {
-    background: rgba(255,255,255,.18);
+    background: rgba(255,255,255,.25);
     color: #fff;
 }
 
@@ -199,43 +207,54 @@ h1, h2, h3, .brand-font {
     width: 100%;
     line-height: 50px;
     text-align: center;
-    color: var(--ice);
+    color: #fff;
     font-size: .85rem;
+    text-shadow: 0 1px 4px rgba(0,29,57,.85);
 }
 
-/* ================= the centred panel ================= */
+/* ================= the wide centred panel ================= */
 .page-wrap {
-    padding: 1.6rem 1rem 3.5rem;
+    padding: 1.4rem 1rem 3.5rem;
 }
 
 .page-panel {
-    max-width: 1040px;
+    width: min(1500px, 96vw);
     margin: 0 auto;
-    padding: 1.8rem;
+    padding: 1.8rem 2rem;
     background: var(--panel);
     border-radius: 20px;
     box-shadow: 0 22px 60px rgba(0,29,57,.38);
     backdrop-filter: blur(6px);
 }
-
+    /* small pages (sign-in, delete, ...) keep a narrow, centred heading and card; wide forms use the whole panel */
     .page-panel > h1, .page-panel > h1 + p {
         max-width: 40rem;
         margin-left: auto;
         margin-right: auto;
     }
 
-/* ================= hero and cards ================= */
+        .page-panel > h1.wide {
+            max-width: none;
+            margin-left: 0;
+            margin-right: 0;
+        }
+
+.flash {
+    border-radius: 12px;
+}
+
+/* ================= hero ================= */
 .hero {
     background: linear-gradient(135deg, #dcebf6, #ffffff);
     border-radius: var(--radius);
-    padding: 2rem 1.8rem;
+    padding: 2.2rem 2rem;
     margin-bottom: 1.8rem;
     border: 1px solid rgba(10,65,116,.10);
 }
 
     .hero h1 {
-        font-size: 2.2rem;
-        margin-bottom: .3rem;
+        font-size: 2.3rem;
+        margin-bottom: .4rem;
     }
 
     .hero p {
@@ -244,6 +263,43 @@ h1, h2, h3, .brand-font {
         margin-bottom: 1rem;
     }
 
+    .hero.text-center p {
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+.search-form {
+    display: flex;
+    gap: .5rem;
+    max-width: 34rem;
+    justify-content: center;
+}
+
+    .search-form .form-control {
+        flex: 1;
+    }
+
+/* the description: more air, and the line breaks and blank lines typed in the editor are kept */
+.desc {
+    white-space: pre-line;
+}
+
+.hero p.desc {
+    max-width: 74ch;
+    color: var(--ink);
+    font-size: 1.05rem;
+    line-height: 1.85;
+    margin-bottom: 1.2rem;
+}
+
+.detail-facts {
+    display: flex;
+    flex-direction: column;
+    gap: .45rem;
+    font-size: .98rem;
+}
+
+/* ================= cards, in each course's own colour ================= */
 .pcard {
     background: var(--card);
     border-radius: var(--radius);
@@ -308,8 +364,23 @@ a.stretched {
 }
 
 .meta {
-    color: var(--muted);
-    font-size: .85rem;
+    font-size: .88rem;
+}
+
+/* --c is the course's colour and --ct the readable text colour on it (both set inline by the page) */
+.pcard.themed {
+    border-top: 6px solid var(--c);
+    background: color-mix(in srgb, var(--c) 8%, #ffffff);
+}
+
+.themed .code-badge {
+    background: var(--c);
+    color: var(--ct);
+}
+
+.hero.themed {
+    border-left: 8px solid var(--c);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, #ffffff), #ffffff);
 }
 
 .gallery {
@@ -327,34 +398,106 @@ a.stretched {
         background: var(--ice);
     }
 
-/* ================= score badges ================= */
+/* ================= folders, like Blackboard ================= */
+.folder-row {
+    background: #fff;
+    border-radius: 12px;
+    margin-bottom: .7rem;
+    box-shadow: 0 1px 4px rgba(0,29,57,.14);
+    border-left: 6px solid var(--c, var(--navy-700));
+}
+
+    .folder-row > summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: .8rem;
+        padding: .95rem 1.1rem;
+        cursor: pointer;
+        font-weight: 700;
+    }
+
+        .folder-row > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .folder-row > summary:hover {
+            background: rgba(10,65,116,.04);
+            border-radius: 12px;
+        }
+
+.folder-ico {
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--c, var(--navy-700));
+    flex: none;
+}
+
+.folder-count {
+    margin-left: auto;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: .9rem;
+}
+
+.chev {
+    width: .6rem;
+    height: .6rem;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: rotate(45deg);
+    transition: transform .2s;
+    margin: 0 .3rem .25rem .4rem;
+}
+
+.folder-row[open] > summary .chev {
+    transform: rotate(-135deg);
+    margin-bottom: 0;
+    margin-top: .3rem;
+}
+
+.folder-body {
+    padding: .3rem 1.1rem 1.2rem;
+}
+
+/* ================= score badges (like Blackboard) ================= */
 .score-pill {
     display: inline-block;
     border-radius: 999px;
-    padding: .12rem .7rem;
-    font-size: .8rem;
+    padding: .18rem .8rem;
+    font-size: .85rem;
     font-weight: 700;
     white-space: nowrap;
 }
 
-.score-high {
-    background: #d4f3e2;
-    color: #0d6b3c;
+.score-green {
+    background: #1fc16b;
+    color: #052e17;
 }
 
-.score-mid {
-    background: #fff1c9;
-    color: #7a5a00;
+.score-lime {
+    background: #c5dc4f;
+    color: #2b3300;
 }
 
-.score-low {
-    background: #ffd9d6;
-    color: #9b1c12;
+.score-yellow {
+    background: #ffd84a;
+    color: #3a2b00;
+}
+
+.score-orange {
+    background: #ffae42;
+    color: #3d2100;
+}
+
+.score-red {
+    background: #ff6f61;
+    color: #450700;
 }
 
 .score-none {
-    background: #e4ecf3;
-    color: #5f7488;
+    background: #dbe5ee;
+    color: #34495e;
 }
 
 /* ================= buttons and forms ================= */
@@ -372,6 +515,16 @@ a.stretched {
     color: var(--navy-700);
 }
 
+.btn-outline-primary {
+    color: var(--navy-700);
+    border-color: var(--navy-700);
+}
+
+    .btn-outline-primary:hover {
+        background: var(--navy-700);
+        border-color: var(--navy-700);
+    }
+
 .card.form-card {
     max-width: 40rem !important;
     margin-left: auto;
@@ -379,6 +532,11 @@ a.stretched {
     border-radius: var(--radius);
     border: 1px solid rgba(10,65,116,.12);
 }
+
+    .card.form-card.form-wide {
+        max-width: none !important;
+        padding: 1.6rem;
+    }
 
 .form-control:focus, .form-select:focus {
     border-color: var(--steel);
@@ -394,6 +552,10 @@ a.stretched {
     padding-left: 1.1rem;
 }
 
+.notes-input {
+    background: #fffdf2;
+}
+
 /* the two dropdowns of "Term taken": rounded, blue-grey pills */
 .term-select {
     border-radius: 999px;
@@ -405,9 +567,86 @@ a.stretched {
 
 .term-label {
     font-weight: 700;
-    color: #3b4c5c;
+    color: #34495e;
     font-size: .9rem;
 }
+
+/* the colour picker of a course */
+.swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+}
+
+.swatch {
+    position: relative;
+    cursor: pointer;
+    margin: 0;
+}
+
+    .swatch input[type=radio] {
+        position: absolute;
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .swatch > span {
+        display: block;
+        width: 2.1rem;
+        height: 2.1rem;
+        border-radius: 50%;
+        border: 3px solid #fff;
+        box-shadow: 0 0 0 1px rgba(0,0,0,.3);
+        transition: transform .12s;
+    }
+
+    .swatch:hover > span {
+        transform: scale(1.1);
+    }
+
+    .swatch input[type=radio]:checked + span {
+        box-shadow: 0 0 0 3px var(--navy-900);
+        transform: scale(1.12);
+    }
+
+    .swatch input[type=radio]:focus-visible + span {
+        outline: 3px solid var(--sky);
+        outline-offset: 2px;
+    }
+
+.swatch-custom .custom-face {
+    position: relative;
+    overflow: hidden;
+    background: conic-gradient(#ff0000, #ffea00, #00e000, #00e5ff, #2f2fff, #ff00e5, #ff0000);
+}
+
+.custom-face input[type=color] {
+    position: absolute;
+    inset: -8px;
+    width: calc(100% + 16px);
+    height: calc(100% + 16px);
+    opacity: 0;
+    cursor: pointer;
+    border: 0;
+    padding: 0;
+}
+
+.course-preview {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: .8rem 1rem;
+    border-radius: 12px;
+    border-top: 6px solid var(--c);
+    background: color-mix(in srgb, var(--c) 10%, #ffffff);
+    box-shadow: 0 1px 3px rgba(0,29,57,.12);
+}
+
+    .course-preview .code-badge {
+        background: var(--c);
+        color: var(--ct);
+    }
 
 .thumb {
     width: 72px;
@@ -417,12 +656,51 @@ a.stretched {
     background: var(--ice);
 }
 
-/* ================= the dark lists (courses, projects, images, files) ================= */
+/* ================= the "Successfully submitted" screen ================= */
+.submitted {
+    padding: 2.5rem 1rem 1.5rem;
+}
+
+.check-circle {
+    width: 104px;
+    height: 104px;
+    margin: 0 auto 1.3rem;
+    border-radius: 50%;
+    background: #1fc16b;
+    color: #fff;
+    display: grid;
+    place-items: center;
+    animation: pop .5s ease-out;
+    box-shadow: 0 10px 28px rgba(31,193,107,.4);
+}
+
+    .check-circle svg {
+        width: 60px;
+        height: 60px;
+    }
+
+@keyframes pop {
+    0% {
+        transform: scale(.4);
+        opacity: 0;
+    }
+
+    70% {
+        transform: scale(1.1);
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* ================= the dark lists: no side scrolling, rows simply grow taller ================= */
 .dark-list-wrap {
-    overflow-x: auto;
     border-radius: var(--radius);
-    background: rgba(0,29,57,.94);
+    background: rgba(0,29,57,.95);
     box-shadow: 0 10px 30px rgba(0,29,57,.25);
+    overflow: hidden;
 }
 
 .dark-list {
@@ -436,14 +714,13 @@ a.stretched {
         text-align: left;
         font-weight: 500;
         font-size: .85rem;
-        color: rgba(189,216,233,.55);
-        padding: 1rem 1rem .8rem;
+        color: rgba(189,216,233,.85);
+        padding: 1rem .9rem .8rem;
         border-bottom: 1px solid rgba(189,216,233,.22);
-        white-space: nowrap;
     }
 
     .dark-list td {
-        padding: .95rem 1rem;
+        padding: .9rem;
         border-bottom: 1px solid rgba(189,216,233,.10);
         vertical-align: middle;
     }
@@ -457,8 +734,8 @@ a.stretched {
     }
 
     .dark-list .no {
-        width: 4.2rem;
-        color: rgba(189,216,233,.5);
+        width: 4rem;
+        color: rgba(189,216,233,.80);
         font-variant-numeric: tabular-nums;
     }
 
@@ -472,55 +749,117 @@ a.stretched {
         font-weight: 500;
     }
 
-    .dark-list .actions {
-        text-align: right;
+    .dark-list .nowrap, .nowrap {
         white-space: nowrap;
     }
 
-    .dark-list .code-badge {
+    .dark-list .actions {
+        text-align: right;
+    }
+
+.btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    justify-content: flex-end;
+}
+
+.faint {
+    color: rgba(189,216,233,.75);
+    font-size: .85rem;
+}
+
+.dark-list a:not(.btn) {
+    color: var(--sky);
+}
+
+.dark-list .btn-outline-secondary {
+    color: var(--ice);
+    border-color: rgba(189,216,233,.45);
+}
+
+    .dark-list .btn-outline-secondary:hover {
+        background: var(--ice);
+        color: var(--navy-900);
+    }
+
+.dark-list .btn-outline-primary {
+    color: var(--sky);
+    border-color: var(--sky);
+}
+
+    .dark-list .btn-outline-primary:hover {
         background: var(--sky);
         color: var(--navy-900);
     }
 
-    .dark-list a:not(.btn) {
-        color: var(--sky);
+.dark-list .btn-outline-danger {
+    color: #ff8f86;
+    border-color: #ff8f86;
+}
+
+    .dark-list .btn-outline-danger:hover {
+        background: #ff8f86;
+        color: var(--navy-900);
     }
 
-    .dark-list .btn-outline-secondary {
-        color: var(--ice);
-        border-color: rgba(189,216,233,.45);
+.dark-list .empty {
+    text-align: center;
+    color: rgba(189,216,233,.85);
+    padding: 2rem;
+}
+
+.folder-select {
+    min-width: 9.5rem;
+    background-color: rgba(189,216,233,.14);
+    color: var(--ice);
+    border-color: rgba(189,216,233,.4);
+}
+
+    .folder-select option {
+        color: #0b2540;
+        background: #ffffff;
     }
 
-        .dark-list .btn-outline-secondary:hover {
-            background: var(--ice);
-            color: var(--navy-900);
-        }
+.move-form {
+    margin: 0;
+}
 
-    .dark-list .btn-outline-primary {
-        color: var(--sky);
-        border-color: var(--sky);
+/* a long name scrolls like an LED sign when the mouse is over it (site.js sets --shift and --dur) */
+.marquee {
+    overflow: hidden;
+    white-space: nowrap;
+    max-width: 30ch;
+}
+
+    .marquee > span {
+        display: inline-block;
     }
 
-        .dark-list .btn-outline-primary:hover {
-            background: var(--sky);
-            color: var(--navy-900);
-        }
-
-    .dark-list .btn-outline-danger {
-        color: #ff8f86;
-        border-color: #ff8f86;
+    .marquee.is-long:not(.scrolling) {
+        -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent);
+        mask-image: linear-gradient(90deg, #000 80%, transparent);
     }
 
-        .dark-list .btn-outline-danger:hover {
-            background: #ff8f86;
-            color: var(--navy-900);
-        }
-
-    .dark-list .empty {
-        text-align: center;
-        color: rgba(189,216,233,.55);
-        padding: 2rem;
+    .marquee.scrolling > span {
+        animation: marq var(--dur, 4s) linear infinite alternate;
     }
+
+@keyframes marq {
+    from {
+        transform: translateX(0);
+    }
+
+    to {
+        transform: translateX(calc(var(--shift) * -1));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .marquee.scrolling > span {
+        animation: none;
+    }
+}
 
 /* ================= the notepad ================= */
 .notes-pad {
@@ -530,11 +869,7 @@ a.stretched {
     border-left: 5px solid #f2b84b;
     border-radius: 10px;
     padding: 1rem 1.2rem;
-    line-height: 1.6;
-}
-
-.notes-input {
-    background: #fffdf2;
+    line-height: 1.7;
 }
 
 /* ================= documents ================= */
@@ -582,35 +917,401 @@ a.stretched {
     max-height: 82vh;
 }
 
-:root {
-    --muted: #43586c;
+
+/* ============================================================
+   December update: wider panel, marquee titles, folders,
+   course colours, score badges, success screen
+   ============================================================ */
+
+/* ---- use the space: a much wider panel, forms that fill it ---- */
+.page-panel {
+    max-width: min(1500px, 96vw);
 }
 
-.text-muted, .meta, .form-text {
-    color: var(--muted) !important;
+    .page-panel > h1.wide {
+        max-width: none;
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+.card.form-card.form-wide {
+    max-width: none !important;
 }
 
-.dark-list th {
-    color: rgba(189, 216, 233, .85);
+/* ---- lists: no sideways scrolling, rows grow taller instead ---- */
+.dark-list-wrap {
+    overflow: hidden;
 }
 
-.dark-list .no {
-    color: rgba(189, 216, 233, .80);
+.dark-list {
+    table-layout: auto;
 }
 
-.dark-list .empty {
-    color: rgba(189, 216, 233, .85);
+    .dark-list .nowrap, .nowrap {
+        white-space: nowrap;
+    }
+
+    .dark-list .actions {
+        white-space: normal;
+    }
+
+.btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .35rem;
 }
 
-.site-footer {
+.faint {
+    color: rgba(189, 216, 233, .75);
+    font-size: .85rem;
+}
+
+.move-form {
+    margin: 0;
+}
+
+.folder-select {
+    min-width: 9rem;
+    max-width: 12rem;
+    background-color: #0a2f52;
+    color: var(--ice);
+    border-color: rgba(189, 216, 233, .45);
+}
+
+    .folder-select option {
+        color: #0b2540;
+        background: #ffffff;
+    }
+
+/* ---- long names scroll like an LED sign when you point at them ---- */
+.marquee {
+    overflow: hidden;
+    white-space: nowrap;
+    max-width: 30ch;
+}
+
+    .marquee > span {
+        display: inline-block;
+    }
+
+    .marquee.is-long:not(.scrolling) {
+        -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent);
+        mask-image: linear-gradient(90deg, #000 80%, transparent);
+    }
+
+    .marquee.scrolling > span {
+        animation: marquee var(--dur, 4s) linear infinite alternate;
+    }
+
+@keyframes marquee {
+    from {
+        transform: translateX(0);
+    }
+
+    to {
+        transform: translateX(calc(var(--shift, 0px) * -1));
+    }
+}
+
+/* ---- descriptions: spread out, and the line breaks you typed are kept ---- */
+.desc {
+    white-space: pre-line;
+    line-height: 1.85;
+    font-size: 1.05rem;
+    color: var(--ink);
+    max-width: 75ch;
+    margin-bottom: 1.1rem;
+}
+
+.detail-facts {
+    display: grid;
+    gap: .45rem;
+    padding-top: .9rem;
+    border-top: 1px solid rgba(10, 65, 116, .15);
+}
+
+/* ---- the home page ---- */
+.hero.text-center p {
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.search-form {
+    display: flex;
+    gap: .5rem;
+    max-width: 34rem;
+}
+
+    .search-form .form-control {
+        flex: 1;
+    }
+
+/* ---- course colours ---- */
+.themed {
+    --c: #4E8EA2;
+    --ct: #ffffff;
+}
+
+.pcard.themed {
+    border-top: 6px solid var(--c);
+    background: color-mix(in srgb, var(--c) 8%, #ffffff);
+}
+
+.themed .code-badge {
+    background: var(--c);
+    color: var(--ct);
+}
+
+.hero.themed {
+    border-left: 8px solid var(--c);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--c) 14%, #ffffff), #ffffff);
+}
+
+.swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+}
+
+.swatch {
+    position: relative;
+    margin: 0;
+    cursor: pointer;
+}
+
+    .swatch > input[type=radio] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        margin: 0;
+        cursor: pointer;
+    }
+
+    .swatch > span {
+        display: block;
+        position: relative;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        border: 3px solid #ffffff;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, .3);
+        transition: transform .12s ease;
+    }
+
+    .swatch:hover > span {
+        transform: scale(1.12);
+    }
+
+    .swatch > input:checked + span {
+        box-shadow: 0 0 0 3px var(--ink);
+        transform: scale(1.1);
+    }
+
+    .swatch > input:focus-visible + span {
+        outline: 3px solid var(--sky);
+        outline-offset: 3px;
+    }
+
+.swatch-custom > input[type=radio] {
+    inset: auto;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.swatch-custom .custom-face {
+    background: conic-gradient(#ff3b30, #ffcc00, #34c759, #ff2d92, #af52de, #ff3b30);
+}
+
+.custom-face input[type=color] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    border: 0;
+    padding: 0;
+}
+
+.course-preview {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .85rem 1rem;
+    border-radius: 12px;
+    border: 1px solid rgba(0, 0, 0, .08);
+    border-top: 6px solid var(--c);
+    background: color-mix(in srgb, var(--c) 10%, #ffffff);
+}
+
+    .course-preview .code-badge {
+        background: var(--c);
+        color: var(--ct);
+    }
+
+/* ---- score badges (Blackboard style: the colour tells how well you did) ---- */
+.score-pill {
+    font-size: .88rem;
+    padding: .25rem .9rem;
+    font-weight: 700;
+}
+
+.score-green {
+    background: #1fc16b;
+    color: #052e17;
+}
+
+.score-lime {
+    background: #c5dc4f;
+    color: #2b3300;
+}
+
+.score-yellow {
+    background: #ffd84a;
+    color: #3a2b00;
+}
+
+.score-orange {
+    background: #ffae42;
+    color: #3d2100;
+}
+
+.score-red {
+    background: #ff6f61;
+    color: #450700;
+}
+
+.score-none {
+    background: #e4ecf3;
+    color: #3e5266;
+}
+
+/* ---- folders that open and close, like Blackboard ---- */
+.folder-row {
+    background: #ffffff;
+    border: 1px solid rgba(10, 65, 116, .12);
+    border-left: 6px solid var(--c, #4E8EA2);
+    border-radius: 12px;
+    margin-bottom: .75rem;
+    box-shadow: 0 1px 3px rgba(0, 29, 57, .08);
+}
+
+    .folder-row > summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        padding: .95rem 1.1rem;
+        cursor: pointer;
+        font-weight: 700;
+    }
+
+        .folder-row > summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .folder-row > summary:hover {
+            background: rgba(10, 65, 116, .04);
+            border-radius: 12px;
+        }
+
+.folder-ico {
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--c, #4E8EA2);
+    flex: none;
+}
+
+.folder-name {
+    flex: 1;
+}
+
+.folder-count {
+    font-weight: 500;
+    color: var(--muted);
+    font-size: .85rem;
+}
+
+.chev {
+    width: .6rem;
+    height: .6rem;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: rotate(45deg);
+    transition: transform .2s ease;
+    margin: 0 .3rem 0 .2rem;
+}
+
+.folder-row[open] > summary .chev {
+    transform: rotate(-135deg);
+}
+
+.folder-body {
+    padding: 1rem 1.1rem 1.2rem;
+    border-top: 1px solid rgba(10, 65, 116, .08);
+}
+
+/* ---- the "Successfully submitted!" screen ---- */
+.submitted {
+    padding: 3rem 1rem;
+}
+
+.check-circle {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    margin: 0 auto 1.2rem;
+    background: #1fc16b;
     color: #ffffff;
-    text-shadow: 0 1px 4px rgba(0, 29, 57, .85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: pop .5s cubic-bezier(.2, 1.4, .4, 1) both;
 }
 
-.navbar .btn-link {
-    color: var(--ice) !important;
+    .check-circle svg {
+        width: 58px;
+        height: 58px;
+    }
+
+    .check-circle path {
+        stroke-dasharray: 60;
+        stroke-dashoffset: 60;
+        animation: draw .5s .25s ease forwards;
+    }
+
+@keyframes pop {
+    from {
+        transform: scale(.2);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
 }
 
-.mode-viewer {
-    background: rgba(255, 255, 255, .25);
+@keyframes draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+.flash {
+    border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .marquee.scrolling > span, .check-circle, .check-circle path {
+        animation: none;
+    }
+
+        .check-circle path {
+            stroke-dashoffset: 0;
+        }
 }

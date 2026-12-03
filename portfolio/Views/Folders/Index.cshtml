@@ -1,0 +1,57 @@
+﻿@model List<ProjectFolder>
+@{
+    var course = (Course)ViewBag.Course;
+    ViewData["Title"] = "Folders of " + course.Code;
+}
+
+<nav class="meta mb-2"><a asp-controller="Courses" asp-action="Index">Courses</a> / @course.Code</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="mb-0">Folders</h1>
+        <p class="text-muted mb-0">
+            <span class="code-badge" style="background:@course.ThemeColor;color:@course.ThemeText">@course.Code</span>
+            @course.Title · @Model.Count folder(s)
+        </p>
+    </div>
+    <a asp-action="Create" asp-route-courseId="@course.CourseId" class="btn btn-primary">Add a folder</a>
+</div>
+
+<p class="text-muted">
+    Folders group the projects of this course, like Prelims, Midterms and Finals.
+    To put a project in a folder, use the Folder dropdown on the <a asp-controller="Projects" asp-action="Index">Projects</a> page.
+</p>
+
+<div class="dark-list-wrap">
+    <table class="dark-list">
+        <thead>
+            <tr>
+                <th class="no">No.</th>
+                <th>Folder</th>
+                <th class="num">Projects</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Count == 0)
+            {
+                <tr><td colspan="4" class="empty">No folders yet. Add one, such as “Prelims”.</td></tr>
+            }
+            @for (var i = 0; i < Model.Count; i++)
+            {
+                var f = Model[i];
+                <tr>
+                    <td class="no">@((i + 1).ToString("000"))</td>
+                    <td class="main">@f.Name</td>
+                    <td class="num">@f.ProjectCount</td>
+                    <td class="actions">
+                        <div class="btn-row">
+                            <a asp-action="Edit" asp-route-id="@f.FolderId" class="btn btn-sm btn-outline-secondary">Rename</a>
+                            <a asp-action="Delete" asp-route-id="@f.FolderId" class="btn btn-sm btn-outline-danger">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

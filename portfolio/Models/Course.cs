@@ -50,8 +50,15 @@ public class Course
         }
     }
 
-    [StringLength(1000, ErrorMessage = "The description can be at most 1000 characters.")]
+    [StringLength(2000, ErrorMessage = "The description can be at most 2000 characters.")]
     public string? Description { get; set; }                // description TEXT, may be NULL
+
+    [Required(ErrorMessage = "Choose a colour theme.")]
+    [RegularExpression(Patterns.HexColor, ErrorMessage = "Choose a colour theme.")]
+    public string ThemeColor { get; set; } = "#E4572E";     // theme_color  VARCHAR(7) NOT NULL, such as #E4572E
+
+    // Worked out, never saved: the text colour (white or dark) that is readable on ThemeColor.
+    public string ThemeText => ThemeColors.TextOn(ThemeColor);
 
     // Not a column: worked out by LEFT JOIN + COUNT(project_id), so a course with no projects shows 0.
     public long ProjectCount { get; set; }

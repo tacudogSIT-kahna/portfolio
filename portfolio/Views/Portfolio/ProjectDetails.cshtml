@@ -11,16 +11,47 @@
 
 <nav class="meta mb-3">
     <a asp-action="Index">Courses</a> /
-    <a asp-action="CourseDetails" asp-route-id="@Model.CourseId">@Model.CourseCode</a> / @Model.Title
+    <a asp-action="CourseDetails" asp-route-id="@Model.CourseId">@Model.CourseCode</a>
+    @if (Model.FolderName != null)
+    {
+        <text> / @Model.FolderName</text>
+    }
+    / @Model.Title
 </nav>
 
-<section class="hero">
+<section class="hero themed" style="--c:@Model.CourseColor;--ct:@Model.CourseText">
     <span class="code-badge">@Model.CourseCode</span>
     <span class="meta ms-2">@Model.CourseTitle</span>
     <h1 class="mt-2">@Model.Title</h1>
-    <p class="mb-2">@(Model.Summary ?? "No summary yet.")</p>
-    <p class="meta mb-0">@(Model.StartedOn?.ToString("MMMM d, yyyy")) – @(Model.EndedOn?.ToString("MMMM d, yyyy") ?? "Present")</p>
-    <p class="mt-2 mb-0"><span class="score-pill @Model.ScoreClass">Score: @Model.ScoreText</span></p>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Summary))
+    {
+        <p class="desc">@Model.Summary</p>
+    }
+    else
+    {
+        <p class="desc text-muted">No summary yet.</p>
+    }
+
+    <div class="detail-facts">
+        @if (Model.IsSameDay)
+        {
+            <div><strong>Date:</strong> @Model.StartedText</div>
+        }
+        else
+        {
+            <div><strong>Date Started:</strong> @Model.StartedText</div>
+            <div><strong>Date Finished:</strong> @(Model.EndedOn is null ? "Ongoing" : Model.EndedText)</div>
+        }
+        <div>
+            <strong>Score:</strong>
+            <span class="score-pill @Model.ScoreClass">@Model.ScoreText</span>
+            @if (Model.Percent != null)
+            {
+                <span class="meta ms-1">@Model.PercentText · @(Model.Passed ? "Passed" : "Below the 75% pass mark")</span>
+            }
+        </div>
+    </div>
 </section>
 
 @* The notepad: only the signed-in editor sees it. Delete the condition to show it to every visitor. *@
@@ -33,7 +64,7 @@
 @if (videoId != "")
 {
     <h2 class="h4 mb-3">Demo video</h2>
-    <div class="ratio ratio-16x9 mb-4" style="max-width:720px">
+    <div class="ratio ratio-16x9 mb-4" style="max-width:860px">
         <iframe src="https://www.youtube.com/embed/@videoId" title="Project demo" allowfullscreen></iframe>
     </div>
 }
